@@ -19,18 +19,22 @@
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400;1,9..144,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg:      #0e0f11;
-      --border:  #2e3340;
-      --muted:   #9ca3af;
-      --body:    #c4c9d6;
-      --heading: #eceef3;
-      --accent:  #c8a96e;
-      --accent2: #6e8ec8;
+      --bg:           #f8fafc;
+      --surface:      #ffffff;
+      --border:       #e2e8f0;
+      --muted:        #64748b;
+      --body:         #334155;
+      --heading:      #0f172a;
+      --accent:       #2563eb;
+      --accent2:      #0f766e;
+      --shadow-sm:    0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+      --font-display: 'Plus Jakarta Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-sans:    'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
     html { scroll-behavior: smooth; }
@@ -38,25 +42,27 @@
     body {
       background: var(--bg);
       color: var(--body);
-      font-family: 'Inter', sans-serif;
-      font-weight: 300;
-      line-height: 1.8;
+      font-family: var(--font-sans);
+      font-weight: 400;
+      line-height: 1.85;
       overflow-x: hidden;
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
     body::before {
       content: '';
-      position: fixed; top: -15%; left: 15%;
-      width: 700px; height: 700px;
-      background: radial-gradient(ellipse, rgba(200,169,110,0.06) 0%, transparent 65%);
+      position: fixed; top: -18%; left: 10%;
+      width: 720px; height: 720px;
+      background: radial-gradient(ellipse, rgba(37, 99, 235, 0.045) 0%, transparent 65%);
       pointer-events: none; z-index: 0;
     }
     body::after {
       content: '';
-      position: fixed; bottom: 5%; right: -10%;
-      width: 500px; height: 500px;
-      background: radial-gradient(ellipse, rgba(110,142,200,0.04) 0%, transparent 65%);
+      position: fixed; bottom: 0; right: -10%;
+      width: 560px; height: 560px;
+      background: radial-gradient(ellipse, rgba(15, 118, 110, 0.035) 0%, transparent 65%);
       pointer-events: none; z-index: 0;
     }
 
@@ -74,7 +80,8 @@
       text-decoration: none;
       color: var(--muted);
       font-size: 13px;
-      letter-spacing: 0.04em;
+      font-weight: 500;
+      letter-spacing: 0.02em;
       transition: color 0.2s;
     }
     .nav-back:hover { color: var(--accent); }
@@ -89,41 +96,45 @@
 
     /* ── Page header ── */
     .page-header {
-      margin-bottom: 48px;
+      margin-bottom: 40px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--border);
       opacity: 0;
-      animation: fadeUp 0.65s ease 0.05s forwards;
+      animation: fadeUp 0.6s ease 0.05s forwards;
     }
     .page-eyebrow {
-      font-size: 10px;
-      letter-spacing: 0.2em;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--accent);
       margin-bottom: 10px;
     }
     .page-title {
-      font-family: 'Fraunces', serif;
-      font-size: clamp(2rem, 5vw, 3rem);
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 5vw, 2.85rem);
+      font-weight: 700;
       color: var(--heading);
-      line-height: 1.05;
-      letter-spacing: -0.02em;
+      line-height: 1.1;
+      letter-spacing: -0.025em;
     }
-    .page-title em { font-style: normal; color: inherit; }
+    .page-title em { font-style: normal; color: var(--accent); }
 
     /* ── Body copy ── */
     .about-body {
-      font-size: 15.5px;
-      line-height: 1.85;
+      font-size: 15.75px;
+      line-height: 1.9;
       color: var(--body);
       opacity: 0;
-      animation: fadeUp 0.65s ease 0.15s forwards;
+      animation: fadeUp 0.6s ease 0.14s forwards;
     }
     .about-body p { margin-bottom: 22px; }
     .about-body p:last-child { margin-bottom: 0; }
-    .about-body strong { color: var(--heading); font-weight: 500; }
+    .about-body strong { color: var(--heading); font-weight: 600; }
     .about-body a {
-      color: var(--accent2);
+      color: var(--accent);
       text-decoration: none;
-      border-bottom: 1px solid rgba(110,142,200,0.3);
+      border-bottom: 1px solid rgba(37, 99, 235, 0.3);
       transition: border-color 0.2s, color 0.2s;
     }
     .about-body a:hover {
@@ -132,7 +143,7 @@
     }
 
     @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(18px); }
+      from { opacity: 0; transform: translateY(16px); }
       to   { opacity: 1; transform: translateY(0); }
     }
 
@@ -146,18 +157,26 @@
       position: fixed;
       top: 20px; right: 24px;
       z-index: 50;
-      background: var(--bg);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       border-radius: 999px;
       padding: 7px 16px;
-      color: var(--muted);
-      font-family: 'Inter', sans-serif;
+      color: var(--body);
+      font-family: var(--font-sans);
       font-size: 12px;
-      letter-spacing: 0.04em;
+      font-weight: 500;
+      letter-spacing: 0.03em;
       cursor: pointer;
-      transition: color 0.2s, border-color 0.2s;
+      box-shadow: var(--shadow-sm);
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
     }
-    .lang-toggle:hover { color: var(--heading); border-color: var(--accent); }
+    .lang-toggle:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: #ffffff;
+    }
 
     /* ── i18n (kept last so it always wins the cascade) ── */
     .i18n-zh { display: none; }
