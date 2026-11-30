@@ -248,45 +248,53 @@
     .footer-link:hover .footer-link-arrow { transform: translateX(2px); }
 
     /* ══════════════════════════
-       IDENTITY CARD
+       PROFILE HEADER
     ══════════════════════════ */
-    .identity-body {
-      padding: 36px 26px 32px;
+    .profile-header {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      text-align: center;
-      gap: 14px;
-      flex: 1;
-      justify-content: center;
+      gap: 22px;
+      padding-bottom: 32px;
+      margin-bottom: 36px;
+      border-bottom: 1px solid var(--border);
+      opacity: 0;
+      animation: fadeUp 0.55s ease 0.03s forwards;
     }
 
     .avatar {
-      width: 88px; height: 88px;
+      width: 76px; height: 76px;
       border-radius: 50%;
       object-fit: cover;
       border: 2px solid #ffffff;
       box-shadow: 0 0 0 2px var(--border), 0 6px 16px rgba(15, 23, 42, 0.08);
       display: block;
+      flex-shrink: 0;
       user-select: none;
       -webkit-user-drag: none;
     }
     .avatar-placeholder {
-      width: 88px; height: 88px;
+      width: 76px; height: 76px;
       border-radius: 50%;
       background: var(--card-hi);
       border: 2px solid var(--border);
       display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
       color: var(--accent);
       font-family: var(--font-display);
       font-weight: 600;
-      font-size: 24px;
+      font-size: 22px;
       user-select: none;
+    }
+
+    .profile-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
     .identity-name {
       font-family: var(--font-display);
-      font-size: 1.65rem;
+      font-size: clamp(1.6rem, 3vw, 1.95rem);
       font-weight: 700;
       color: var(--heading);
       line-height: 1.15;
@@ -295,13 +303,57 @@
     .identity-name em { font-style: normal; color: inherit; }
 
     .identity-title {
-      font-size: 12.5px;
-      font-weight: 500;
+      font-size: 14px;
+      font-weight: 400;
       color: var(--muted);
-      letter-spacing: 0.01em;
+      letter-spacing: 0.005em;
       line-height: 1.5;
-      max-width: 230px;
     }
+
+    /* ══════════════════════════
+       SECTION GROUPS
+    ══════════════════════════ */
+    .section-group {
+      margin-bottom: 44px;
+    }
+    .section-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .group-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+      opacity: 0;
+      animation: fadeUp 0.55s ease 0.08s forwards;
+    }
+    .section-group:nth-of-type(2) .group-header {
+      animation-delay: 0.24s;
+    }
+
+    .group-label {
+      font-family: var(--font-display);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .section-group.personal .group-label {
+      color: var(--accent2);
+    }
+
+    .group-rule {
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .section-group.personal .proj-card:nth-child(1) { animation-delay: 0.28s; }
+    .section-group.personal .proj-card:nth-child(2) { animation-delay: 0.34s; }
+    .section-group.personal .proj-card:nth-child(3) { animation-delay: 0.40s; }
 
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(16px); }
@@ -309,8 +361,15 @@
     }
 
     @media (max-width: 599px) {
-      .outer { padding: 80px 20px 72px; }
+      .outer { padding: 76px 20px 72px; }
       .lang-toggle { top: 16px; right: 16px; }
+      .profile-header {
+        flex-direction: column;
+        text-align: center;
+        gap: 14px;
+        padding-bottom: 28px;
+        margin-bottom: 32px;
+      }
     }
 
     /* ── i18n (kept last so it always wins the cascade) ── */
@@ -318,14 +377,16 @@
     html[data-lang="zh"] .i18n-en { display: none; }
     html[data-lang="zh"] .i18n-zh { display: inline; }
     html[data-lang="zh"] p.i18n-zh,
-    html[data-lang="zh"] div.i18n-zh { display: block; }
+    html[data-lang="zh"] div.i18n-zh,
+    html[data-lang="zh"] h2.i18n-zh,
+    html[data-lang="zh"] h3.i18n-zh { display: block; }
     html[data-lang="zh"] a.i18n-zh,
     html[data-lang="zh"] .footer-link.i18n-zh { display: flex; }
 
     a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
-      .proj-card { opacity: 1 !important; transform: none !important; }
+      .profile-header, .group-header, .proj-card { opacity: 1 !important; transform: none !important; }
     }
   </style>
 </head>
@@ -333,156 +394,180 @@
 
 <button id="langToggle" class="lang-toggle" aria-label="Switch language">中文</button>
 
-<div class="outer">
-  <div class="grid">
+<main class="outer">
 
-    <!-- ── IDENTITY ── -->
-    <div class="proj-card static">
-      <div class="identity-body">
-        <picture>
-          <source srcset="./assets/avatar.webp" type="image/webp" />
-          <img src="./assets/avatar.jpg" alt="Jonathan Zhu" class="avatar" width="88" height="88"
-             onerror="this.style.display='none';this.parentNode.nextElementSibling.style.display='flex'" />
-        </picture>
-        <div class="avatar-placeholder" style="display:none">JZ</div>
-        <div class="identity-name">Jonathan <em>ZHU</em></div>
-        <div class="identity-title i18n-en">Automation Solutions and Digital Transformation Specialist</div>
-        <div class="identity-title i18n-zh">自动化解决方案与数字化转型专家</div>
-      </div>
+  <!-- ── IDENTITY HEADER ── -->
+  <header class="profile-header">
+    <picture>
+      <source srcset="./assets/avatar.webp" type="image/webp" />
+      <img src="./assets/avatar.jpg" alt="Jonathan Zhu" class="avatar" width="76" height="76"
+         onerror="this.style.display='none';this.parentNode.nextElementSibling.style.display='flex'" />
+    </picture>
+    <div class="avatar-placeholder" style="display:none">JZ</div>
+    <div class="profile-meta">
+      <h1 class="identity-name">Jonathan <em>ZHU</em></h1>
+      <div class="identity-title i18n-en">Automation Solutions and Digital Transformation Specialist</div>
+      <div class="identity-title i18n-zh">自动化解决方案与数字化转型专家</div>
+    </div>
+  </header>
+
+  <!-- ── GROUP 1: WORK & PROJECTS ── -->
+  <section class="section-group work">
+    <div class="group-header">
+      <h2 class="group-label i18n-en">Work &amp; Projects</h2>
+      <h2 class="group-label i18n-zh">职业与项目</h2>
+      <div class="group-rule" aria-hidden="true"></div>
     </div>
 
-    <!-- ── ABOUT ── -->
-    <a href="./public/about.html" class="proj-card">
-      <div class="proj-body">
-        <div class="proj-title i18n-en">My Story</div>
-        <div class="proj-title i18n-zh">我的故事</div>
-        <p class="proj-desc i18n-en">
-          How did an introverted kid who grew up obsessed with maps end up here? This is what
-          he's lived through — and how he sees the world.
-        </p>
-        <p class="proj-desc i18n-zh">
-          一个性格内向、从小沉迷于地图的奇怪男孩，是如何一步步走到今天的？他所经历的一切和他眼里的世界是怎么样的呢？
-        </p>
-      </div>
-      <div class="proj-footer">
-        <div class="proj-fullname i18n-en">Read my story</div>
-        <div class="proj-fullname i18n-zh">阅读我的故事</div>
-        <div class="proj-arrow">→</div>
-      </div>
-    </a>
+    <div class="grid">
 
-    <!-- ── CAREER ── -->
-    <div class="proj-card blue static career">
-      <div class="proj-body">
-        <div class="proj-title i18n-en">Career Path</div>
-        <div class="proj-title i18n-zh">职业经历</div>
-        <p class="proj-desc i18n-en">
-          Twelve years moving between Citi, JPMorgan, and Standard Chartered — crossing from
-          business into tech. To me, a bank looks less like a bank and more like a financial
-          data company.
-        </p>
-        <p class="proj-desc i18n-zh">
-          十二年间辗转花旗、摩根大通与渣打，从业务跨界到技术，银行在我眼里，更像是一家金融数据服务公司。
-        </p>
+      <!-- ── CAREER ── -->
+      <div class="proj-card static career">
+        <div class="proj-body">
+          <h3 class="proj-title i18n-en">Career Path</h3>
+          <h3 class="proj-title i18n-zh">职业经历</h3>
+          <p class="proj-desc i18n-en">
+            Twelve years moving between Citi, JPMorgan, and Standard Chartered — crossing from
+            business into tech. To me, a bank looks less like a bank and more like a financial
+            data company.
+          </p>
+          <p class="proj-desc i18n-zh">
+            十二年间辗转花旗、摩根大通与渣打，从业务跨界到技术，银行在我眼里，更像是一家金融数据服务公司。
+          </p>
+        </div>
+        <div class="proj-footer">
+          <a href="https://www.linkedin.com/in/jonathan-zhu-436142367/" target="_blank" rel="noopener" class="footer-link">
+            <span>LinkedIn</span>
+            <span class="footer-link-arrow">→</span>
+          </a>
+          <a href="./assets/Jonathan%20Zhu%20Resume%20EN.pdf" download="Jonathan Zhu Resume EN.pdf" class="footer-link i18n-en">
+            <span>Résumé</span>
+            <span class="footer-link-arrow">↓</span>
+          </a>
+          <a href="./assets/竺晓航%20个人简历%20中文版.docx.pdf" download="竺晓航 个人简历 中文版.pdf" class="footer-link i18n-zh">
+            <span>简历</span>
+            <span class="footer-link-arrow">↓</span>
+          </a>
+        </div>
       </div>
-      <div class="proj-footer">
-        <a href="https://www.linkedin.com/in/jonathan-zhu-436142367/" target="_blank" rel="noopener" class="footer-link">
-          <span>LinkedIn</span>
-          <span class="footer-link-arrow">→</span>
-        </a>
-        <a href="./assets/Jonathan%20Zhu%20Resume%20EN.pdf" download="Jonathan Zhu Resume EN.pdf" class="footer-link i18n-en">
-          <span>Résumé</span>
-          <span class="footer-link-arrow">↓</span>
-        </a>
-        <a href="./assets/竺晓航%20个人简历%20中文版.docx.pdf" download="竺晓航 个人简历 中文版.pdf" class="footer-link i18n-zh">
-          <span>简历</span>
-          <span class="footer-link-arrow">↓</span>
-        </a>
-      </div>
+
+      <!-- ── PORTFOLIO: OD/EL ── -->
+      <a href="./public/odel-auto.html" class="proj-card">
+        <div class="proj-body">
+          <h3 class="proj-title i18n-en">OD/EL Data Model &amp; Reporting Automation</h3>
+          <h3 class="proj-title i18n-zh">OD/EL数据模型与报送自动化</h3>
+          <p class="proj-desc i18n-en">
+            The business was a mess and IT was paralysed by the pandemic. Rather than complain,
+            I built the data model myself — and changed the habits that ran it.
+          </p>
+          <p class="proj-desc i18n-zh">
+            业务一团乱麻，IT被疫情瘫痪，与其怨天尤人，不如自己动手：搭建数据模型，改变操作习惯。
+          </p>
+        </div>
+        <div class="proj-footer">
+          <div class="proj-fullname i18n-en">OD/EL Regulatory Reporting Automation</div>
+          <div class="proj-fullname i18n-zh">OD/EL 监管报送自动化</div>
+          <div class="proj-arrow">→</div>
+        </div>
+      </a>
+
+      <!-- ── PORTFOLIO: CRRA ── -->
+      <a href="./public/crra.html" class="proj-card">
+        <div class="proj-body">
+          <h3 class="proj-title i18n-en">CRRA: A Sustainable Digital Transformation</h3>
+          <h3 class="proj-title i18n-zh">CRRA可持续的数字化转型案例</h3>
+          <p class="proj-desc i18n-en">
+            Automating complex data processing takes more than Musk's five-step engineering
+            method — it takes planning, from day one, for the system to outlast you.
+          </p>
+          <p class="proj-desc i18n-zh">
+            将复杂的数据处理自动化，不仅仅需要马斯克的五步工程法，更需要在一开始就做好让它持续存在的准备。
+          </p>
+        </div>
+        <div class="proj-footer">
+          <div class="proj-fullname i18n-en">China Regulatory Reporting Automation</div>
+          <div class="proj-fullname i18n-zh">中国监管报送自动化（CRRA）</div>
+          <div class="proj-arrow">→</div>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+  <!-- ── GROUP 2: STORY & WRITING ── -->
+  <section class="section-group personal">
+    <div class="group-header">
+      <h2 class="group-label i18n-en">Story &amp; Writing</h2>
+      <h2 class="group-label i18n-zh">故事与专栏</h2>
+      <div class="group-rule" aria-hidden="true"></div>
     </div>
 
-    <!-- ── PORTFOLIO: OD/EL ── -->
-    <a href="./public/odel-auto.html" class="proj-card blue">
-      <div class="proj-body">
-        <div class="proj-title i18n-en">OD/EL Data Model & Reporting Automation</div>
-        <div class="proj-title i18n-zh">OD/EL数据模型与报送自动化</div>
-        <p class="proj-desc i18n-en">
-          The business was a mess and IT was paralysed by the pandemic. Rather than complain,
-          I built the data model myself — and changed the habits that ran it.
-        </p>
-        <p class="proj-desc i18n-zh">
-          业务一团乱麻，IT被疫情瘫痪，与其怨天尤人，不如自己动手：搭建数据模型，改变操作习惯。
-        </p>
-      </div>
-      <div class="proj-footer">
-        <div class="proj-fullname i18n-en">OD/EL Regulatory Reporting Automation</div>
-        <div class="proj-fullname i18n-zh">OD/EL 监管报送自动化</div>
-        <div class="proj-arrow">→</div>
-      </div>
-    </a>
+    <div class="grid">
 
-    <!-- ── PORTFOLIO: CRRA ── -->
-    <a href="./public/crra.html" class="proj-card">
-      <div class="proj-body">
-        <div class="proj-title i18n-en">CRRA: A Sustainable Digital Transformation</div>
-        <div class="proj-title i18n-zh">CRRA可持续的数字化转型案例</div>
-        <p class="proj-desc i18n-en">
-          Automating complex data processing takes more than Musk's five-step engineering
-          method — it takes planning, from day one, for the system to outlast you.
-        </p>
-        <p class="proj-desc i18n-zh">
-          将复杂的数据处理自动化，不仅仅需要马斯克的五步工程法，更需要在一开始就做好让它持续存在的准备。
-        </p>
-      </div>
-      <div class="proj-footer">
-        <div class="proj-fullname i18n-en">China Regulatory Reporting Automation</div>
-        <div class="proj-fullname i18n-zh">中国监管报送自动化（CRRA）</div>
-        <div class="proj-arrow">→</div>
-      </div>
-    </a>
+      <!-- ── ABOUT ── -->
+      <a href="./public/about.html" class="proj-card blue">
+        <div class="proj-body">
+          <h3 class="proj-title i18n-en">My Story</h3>
+          <h3 class="proj-title i18n-zh">我的故事</h3>
+          <p class="proj-desc i18n-en">
+            How did an introverted kid who grew up obsessed with maps end up here? This is what
+            he's lived through — and how he sees the world.
+          </p>
+          <p class="proj-desc i18n-zh">
+            一个性格内向、从小沉迷于地图的奇怪男孩，是如何一步步走到今天的？他所经历的一切和他眼里的世界是怎么样的呢？
+          </p>
+        </div>
+        <div class="proj-footer">
+          <div class="proj-fullname i18n-en">Read my story</div>
+          <div class="proj-fullname i18n-zh">阅读我的故事</div>
+          <div class="proj-arrow">→</div>
+        </div>
+      </a>
 
-    <!-- ── WRITING: Notes from Nanyang ── -->
-    <a href="https://notefromnanyang.substack.com/" target="_blank" rel="noopener" class="proj-card green">
-      <div class="proj-body">
-        <div class="proj-title i18n-en">Notes from Nanyang</div>
-        <div class="proj-title i18n-zh">南洋杂记</div>
-        <p class="proj-desc i18n-en">
-          Singapore through a new immigrant's eyes — urban planning, infrastructure, history,
-          and geography. Finding a country's governing logic in the details right around you.
-        </p>
-        <p class="proj-desc i18n-zh">
-          一个新移民眼里的新加坡——城市规划、基础设施、历史地理，从身边的细节发现一个国家的治理逻辑。
-        </p>
-      </div>
-      <div class="proj-footer">
-        <div class="proj-fullname i18n-en">Notes from Nanyang · Substack</div>
-        <div class="proj-fullname i18n-zh">南洋杂记 · Substack</div>
-        <div class="proj-arrow">→</div>
-      </div>
-    </a>
+      <!-- ── WRITING: Notes from Nanyang ── -->
+      <a href="https://notefromnanyang.substack.com/" target="_blank" rel="noopener" class="proj-card blue">
+        <div class="proj-body">
+          <h3 class="proj-title i18n-en">Notes from Nanyang</h3>
+          <h3 class="proj-title i18n-zh">南洋杂记</h3>
+          <p class="proj-desc i18n-en">
+            Singapore through a new immigrant's eyes — urban planning, infrastructure, history,
+            and geography. Finding a country's governing logic in the details right around you.
+          </p>
+          <p class="proj-desc i18n-zh">
+            一个新移民眼里的新加坡——城市规划、基础设施、历史地理，从身边的细节发现一个国家的治理逻辑。
+          </p>
+        </div>
+        <div class="proj-footer">
+          <div class="proj-fullname i18n-en">Notes from Nanyang · Substack</div>
+          <div class="proj-fullname i18n-zh">南洋杂记 · Substack</div>
+          <div class="proj-arrow">→</div>
+        </div>
+      </a>
 
-    <!-- ── WRITING: Uphill, Downhill, Unexpected ── -->
-    <a href="https://neverexpected.substack.com/" target="_blank" rel="noopener" class="proj-card">
-      <div class="proj-body">
-        <div class="proj-title i18n-en">Uphill, Downhill, Unexpected</div>
-        <div class="proj-title i18n-zh">上坡道，下坡道，没想到</div>
-        <p class="proj-desc i18n-en">
-          One ordinary person's history and life — full of ebbs and flows, and the things you
-          never saw coming.
-        </p>
-        <p class="proj-desc i18n-zh">
-          一个普通人所经历的历史与人生，不仅有潮起潮落，也有猝不及防。
-        </p>
-      </div>
-      <div class="proj-footer">
-        <div class="proj-fullname i18n-en">Uphill, Downhill, Unexpected · Substack</div>
-        <div class="proj-fullname i18n-zh">上坡道，下坡道，没想到 · Substack</div>
-        <div class="proj-arrow">→</div>
-      </div>
-    </a>
+      <!-- ── WRITING: Uphill, Downhill, Unexpected ── -->
+      <a href="https://neverexpected.substack.com/" target="_blank" rel="noopener" class="proj-card blue">
+        <div class="proj-body">
+          <h3 class="proj-title i18n-en">Uphill, Downhill, Unexpected</h3>
+          <h3 class="proj-title i18n-zh">上坡道，下坡道，没想到</h3>
+          <p class="proj-desc i18n-en">
+            One ordinary person's history and life — full of ebbs and flows, and the things you
+            never saw coming.
+          </p>
+          <p class="proj-desc i18n-zh">
+            一个普通人所经历的历史与人生，不仅有潮起潮落，也有猝不及防。
+          </p>
+        </div>
+        <div class="proj-footer">
+          <div class="proj-fullname i18n-en">Uphill, Downhill, Unexpected · Substack</div>
+          <div class="proj-fullname i18n-zh">上坡道，下坡道，没想到 · Substack</div>
+          <div class="proj-arrow">→</div>
+        </div>
+      </a>
 
-  </div>
-</div>
+    </div>
+  </section>
+
+</main>
 
 </body>
 </html>
