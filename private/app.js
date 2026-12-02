@@ -1,6 +1,6 @@
 import { addPasskey, changePassword, decode, encode, random, removePasskey, unlockWithContentKey } from './vault.js?v=4';
 import { takeUnlock } from './handoff.js?v=1';
-import { accessPath, PROJECTS, safeRoute } from './routes.js?v=2';
+import { accessPath, PROJECTS, safeRoute } from './routes.js?v=3';
 import { clearSession, readSession, saveSession } from './session.js?v=1';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
 
@@ -62,7 +62,6 @@ function render() {
     link.textContent = route === 'career' ? '打开 Career Studio' : '打开 Newspaper';
   }
   el('settings').hidden = !unlocked || route !== 'settings';
-  el('archive').hidden = !unlocked || route !== 'history';
   el('enroll').hidden = !canUsePasskey || Boolean(vault?.passkey);
   el('remove-passkey').hidden = !vault?.passkey;
   el('passkey-state').textContent = vault?.passkey
@@ -73,25 +72,7 @@ function render() {
   el('account-name').value = session?.contents.name ?? '';
   el('home-nav').hidden = !route;
   setCurrent(el('settings-nav'), route === 'settings');
-}
-
-function renderContents() {
-  const articles = session.contents.articles;
-  el('empty-archive').hidden = articles.length > 0;
-  for (const entry of articles) {
-    const item = document.createElement('li');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'secondary';
-    button.textContent = entry.title;
-    button.addEventListener('click', () => {
-      el('article-title').textContent = entry.title;
-      el('article-body').textContent = entry.body;
-      el('article').hidden = false;
-    });
-    item.append(button);
-    el('archive-items').append(item);
-  }
+  if (unlocked && route === 'history') location.replace('/private/history/');
 }
 
 function conceal() {
@@ -101,11 +82,6 @@ function conceal() {
   session = null;
   pendingPasskey = null;
   passwordForm.reset();
-  el('archive-items').replaceChildren();
-  el('article-title').textContent = '';
-  el('article-body').textContent = '';
-  el('archive').hidden = true;
-  el('article').hidden = true;
   status();
   render();
 }
@@ -117,7 +93,6 @@ function showUnlocked(opened, started, expires) {
   }
   session = opened;
   expiryTimer = setTimeout(lock, Math.max(0, expires - Date.now()));
-  renderContents();
   status();
   render();
 }

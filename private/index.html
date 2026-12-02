@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/home.css?v=1">
   <link rel="stylesheet" href="./style.css?v=4">
-  <script type="module" src="./app.js?v=7"></script>
+  <script type="module" src="./app.js?v=8"></script>
 </head>
 <body>
   <main class="outer">
@@ -40,21 +40,21 @@
       </div>
       <p id="legacy-project-entry" class="muted feedback" hidden><a id="legacy-project-link"></a></p>
       <div class="grid">
-        <a class="proj-card" href="/App_Newspaper/" data-project="newspaper">
+        <a class="proj-card" href="/private/newspaper/" data-project="newspaper">
           <div class="proj-body">
             <h3 class="proj-title">Newspaper</h3>
             <p class="proj-desc">阅读我的早报和晚报。</p>
           </div>
           <div class="proj-footer"><span class="proj-fullname">打开私人报纸</span><span class="proj-arrow" aria-hidden="true">→</span></div>
         </a>
-        <a class="proj-card blue" href="/App_Career_Studio/?entry=3" data-project="career">
+        <a class="proj-card blue" href="/private/career-studio/" data-project="career">
           <div class="proj-body">
             <h3 class="proj-title">Career Studio</h3>
             <p class="proj-desc">整理职业经历、简历和求职准备。</p>
           </div>
           <div class="proj-footer"><span class="proj-fullname">打开职业生涯工作台</span><span class="proj-arrow" aria-hidden="true">→</span></div>
         </a>
-        <a class="proj-card green" href="#history">
+        <a class="proj-card green" href="/private/history/">
           <div class="proj-body">
             <h3 class="proj-title">Private History</h3>
             <p class="proj-desc">收藏旧文和回忆，记录自己的历史。</p>
@@ -96,19 +96,6 @@
           <p id="publish-note" class="muted vault-notice" hidden>要同步更改，请下载新版 <code>vault.json</code>，再上传到仓库的 <code>private/</code> 目录。<a href="https://github.com/jonathanzhuxh/jonathanzhuxh.github.io/upload/main/private" target="_blank" rel="noopener noreferrer">前往 GitHub 上传</a></p>
         </section>
       </div>
-    </section>
-
-    <section id="archive" class="section-group" hidden>
-      <div class="group-header">
-        <h2 class="group-label">私家历史档案馆</h2>
-        <div class="group-rule" aria-hidden="true"></div>
-      </div>
-      <ul id="archive-items"></ul>
-      <p id="empty-archive" class="muted" hidden>档案馆还没有收录文章。</p>
-      <article id="article" class="settings-panel" hidden>
-        <h3 id="article-title" class="proj-title"></h3>
-        <p id="article-body"></p>
-      </article>
     </section>
 
     <footer class="site-footer"><a class="private-space-link" href="../">返回公开主页</a></footer>
