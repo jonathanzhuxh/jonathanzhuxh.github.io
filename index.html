@@ -310,6 +310,30 @@
       line-height: 1.5;
     }
 
+    .private-space-link {
+      align-self: flex-start;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      margin-top: 8px;
+      padding: 6px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      background: var(--card);
+      color: var(--accent);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .private-space-link:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .private-space-link:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
     /* ══════════════════════════
        SECTION GROUPS
     ══════════════════════════ */
@@ -408,6 +432,10 @@
       <h1 class="identity-name">Jonathan <em>ZHU</em></h1>
       <div class="identity-title i18n-en">Automation Solutions and Digital Transformation Specialist</div>
       <div class="identity-title i18n-zh">自动化解决方案与数字化转型专家</div>
+      <a class="private-space-link" href="https://jonathan-zhu-private-space.attentivejive2.chatgpt.site" rel="noreferrer">
+        <span class="i18n-en">Private Space</span>
+        <span class="i18n-zh">私人领域</span>
+      </a>
     </div>
   </header>
 
