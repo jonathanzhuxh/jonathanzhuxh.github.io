@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN" data-access="login">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Private Login · Jonathan ZHU</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/home.css?v=1">
+  <link rel="stylesheet" href="/private/style.css?v=4">
+  <link rel="stylesheet" href="/private/access.css?v=1">
+  <script type="module" src="/private/access.js?v=1"></script>
+</head>
+<body class="access-page">
+  <main class="access-shell">
+    <header class="access-title">
+      <h1 class="identity-name">Jonathan <em>ZHU</em></h1>
+      <p class="identity-title">Private Login</p>
+    </header>
+    <section class="auth-panel">
+      <p id="access-status" class="feedback" role="status" hidden></p>
+      <noscript>请启用 JavaScript，以便在此浏览器解密档案。</noscript>
+      <form id="credentials" method="post" autocomplete="on" hidden>
+        <label>用户名 <input id="username" name="username" type="text" autocomplete="username" required minlength="2" maxlength="48"></label>
+        <label>密码 <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <div class="actions">
+          <button id="access-submit" class="private-button primary" type="submit">解锁</button>
+          <button id="passkey-unlock" class="private-button" type="button" hidden>使用通行密钥</button>
+        </div>
+      </form>
+    </section>
+    <footer class="access-footer">
+      <a id="other-access" href="/private/recovery/">档案恢复</a>
+      <a href="/">返回公开主页</a>
+    </footer>
+  </main>
+</body>
+</html>

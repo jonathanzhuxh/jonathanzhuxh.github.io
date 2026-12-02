@@ -1,0 +1,10 @@
+:root { color-scheme: light; }
+.access-page { min-height: 100dvh; display: grid; place-items: center; padding: 2rem 1.25rem; }
+.access-shell { width: min(100%, 27rem); }
+.access-shell .auth-panel { width: 100%; }
+.access-title { text-align: center; margin-bottom: 1.1rem; }
+.access-title h1 { font-size: 1.6rem; }
+.access-title p { margin-top: .25rem; }
+.access-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem 1.1rem; margin-top: 1rem; font-size: .875rem; }
+.access-footer a { color: var(--muted); text-decoration: none; }
+.access-footer a:hover { color: var(--accent); text-decoration: underline; }

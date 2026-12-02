@@ -1,45 +1,67 @@
-import { loadApplication } from './applications.js?v=2';
-import { goWithUnlock, PROJECTS, takeUnlock } from './handoff.js?v=1';
-import { parseVault, verifyContentKey } from './vault.js?v=4';
+import { loadApplication } from './applications.js?v=3';
+import { takeUnlock } from './handoff.js?v=1';
+import { accessPath, PROJECTS } from './routes.js?v=1';
+import { clearSession, readSession, saveSession } from './session.js?v=1';
+import { verifyContentKey } from './vault.js?v=4';
+import { readLocalVault, readPublishedVault } from './vault-store.js?v=1';
 
 const target = document.documentElement.dataset.project;
 const portal = document.getElementById('return-link');
 const view = document.getElementById('project-view');
 const feedback = document.getElementById('project-state');
 const editions = document.getElementById('project-editions');
+const careerTools = document.getElementById('career-tools');
 const controller = new AbortController();
 let key = null;
-let opening = false;
+let expiryTimer = null;
 let objectUrls = [];
 let active = target;
 let renderId = 0;
+let languageObserver = null;
 
 async function checkKey(rawKey) {
+  const local = readLocalVault();
+  if (local && await verifyContentKey(local.vault, rawKey)) return true;
   try {
-    const stored = localStorage.getItem('jonathan-private-vault-v1');
-    if (stored && await verifyContentKey(parseVault(JSON.stringify(JSON.parse(stored).vault)), rawKey)) return true;
-  } catch {
-    // The active vault may be available only from GitHub Pages.
-  }
-  try {
-    const response = await fetch('/private/vault.json', { cache: 'no-store', credentials: 'omit' });
-    return response.ok && await verifyContentKey(parseVault(await response.text()), rawKey);
+    const published = await readPublishedVault();
+    return Boolean(published && await verifyContentKey(published, rawKey));
   } catch {
     return false;
   }
 }
 
 function clearView() {
+  languageObserver?.disconnect();
+  if (careerTools) careerTools.hidden = true;
   view.replaceChildren();
   for (const url of objectUrls) URL.revokeObjectURL(url);
   objectUrls = [];
+}
+
+function bindCareerTools(frame) {
+  if (!careerTools) return;
+  frame.addEventListener('load', () => {
+    const doc = frame.contentDocument;
+    const buttons = Array.from(careerTools.querySelectorAll('[data-tool]'));
+    const controls = buttons.map(button => doc?.getElementById(button.dataset.tool));
+    if (controls.some(control => !control)) return;
+    const syncLanguage = () => { buttons[0].textContent = controls[0].textContent; };
+    syncLanguage();
+    languageObserver?.disconnect();
+    languageObserver = new MutationObserver(syncLanguage);
+    languageObserver.observe(controls[0], { childList: true, characterData: true, subtree: true });
+    for (const [index, button] of buttons.entries()) button.onclick = () => controls[index].click();
+    const originalHeader = controls[0].closest('header');
+    if (originalHeader) originalHeader.style.display = 'none';
+    careerTools.hidden = false;
+  }, { once: true });
 }
 
 async function showProject(route) {
   const request = ++renderId;
   clearView();
   feedback.textContent = '正在从 GitHub 读取。';
-  for (const link of editions.querySelectorAll('[data-edition]')) {
+  for (const link of editions?.querySelectorAll('[data-edition]') ?? []) {
     if (link.dataset.edition === route) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
@@ -50,6 +72,7 @@ async function showProject(route) {
       return;
     }
     objectUrls = urls;
+    if (route === 'career') bindCareerTools(frame);
     view.replaceChildren(frame);
     feedback.textContent = '';
   } catch {
@@ -59,19 +82,7 @@ async function showProject(route) {
   }
 }
 
-portal.addEventListener('click', async (event) => {
-  if (!key || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  if (opening) return;
-  opening = true;
-  try {
-    await goWithUnlock('home', key);
-  } catch {
-    location.assign('/private/');
-  }
-});
-
-editions.addEventListener('click', (event) => {
+editions?.addEventListener('click', (event) => {
   const link = event.target.closest('a[data-edition]');
   if (!link || !key || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
@@ -89,27 +100,44 @@ window.addEventListener('popstate', (event) => {
   showProject(route);
 });
 
-window.addEventListener('pagehide', () => {
+function conceal() {
+  clearTimeout(expiryTimer);
   controller.abort();
   key?.fill(0);
   key = null;
   clearView();
-});
+}
+
+window.addEventListener('pagehide', conceal);
 window.addEventListener('pageshow', (event) => {
   if (event.persisted && !key) location.reload();
 });
 
 async function start() {
   if (!PROJECTS.has(target)) return;
-  key = await takeUnlock(target);
+  const legacy = await takeUnlock(target);
+  const saved = legacy ? { rawKey: legacy, expires: 0 } : await readSession();
+  key = saved?.rawKey ?? null;
   if (!key || !await checkKey(key)) {
-    key?.fill(0);
-    key = null;
-    location.replace('/private/#' + target);
+    clearSession();
+    conceal();
+    location.replace(accessPath(target));
+    return;
+  }
+  try {
+    const expires = legacy ? await saveSession(key) : saved.expires;
+    expiryTimer = setTimeout(() => {
+      clearSession();
+      conceal();
+      location.replace(accessPath(active));
+    }, Math.max(0, expires - Date.now()));
+  } catch {
+    conceal();
+    location.replace(accessPath(target));
     return;
   }
   portal.href = '/private/';
-  editions.hidden = target === 'career';
+  if (editions) editions.hidden = false;
   showProject(target);
 }
 
