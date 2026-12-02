@@ -1,12 +1,5 @@
 const RAW = 'https://raw.githubusercontent.com/jonathanzhuxh/';
-const NEWSPAPER = RAW + 'App_Newspaper/main/';
 const HISTORY = RAW + 'App_Private_History/main/';
-const EDITIONS = new Map([
-  ['newspaper', 'index.html'],
-  ['newspaper-morning', 'morning.html'],
-  ['newspaper-evening', 'evening.html'],
-]);
-
 async function read(url, signal) {
   const response = await fetch(url, { credentials: 'omit', cache: 'no-store', signal });
   if (!response.ok) throw new Error('GitHub source unavailable');
@@ -32,25 +25,6 @@ function createFrame(doc, title, sandbox) {
   frame.setAttribute('sandbox', sandbox);
   frame.srcdoc = '<!doctype html>\n' + doc.documentElement.outerHTML;
   return frame;
-}
-
-async function newspaper(route, signal) {
-  const text = await read(NEWSPAPER + EDITIONS.get(route), signal);
-  const doc = parse(text, "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; form-action 'none'; base-uri 'none'");
-  for (const anchor of doc.querySelectorAll('a[href]')) {
-    const href = anchor.getAttribute('href');
-    if (href.startsWith('#')) continue;
-    try {
-      const url = new URL(href);
-      if (!['https:', 'http:'].includes(url.protocol)) throw new Error('Unsupported link');
-      anchor.target = '_blank';
-      anchor.rel = 'noopener noreferrer';
-    } catch {
-      anchor.removeAttribute('href');
-    }
-  }
-  for (const control of doc.querySelectorAll('.edition-bar, .edition-tab, .edition-brand')) control.remove();
-  return { frame: createFrame(doc, 'Newspaper', 'allow-popups allow-popups-to-escape-sandbox'), urls: [] };
 }
 
 function historyAsset(path) {
@@ -89,6 +63,5 @@ async function privateHistory(signal) {
 
 export async function loadApplication(route, signal) {
   if (route === 'history') return privateHistory(signal);
-  if (EDITIONS.has(route)) return newspaper(route, signal);
   throw new Error('Unknown application');
 }

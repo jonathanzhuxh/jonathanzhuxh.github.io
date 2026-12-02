@@ -1,6 +1,6 @@
-import { loadApplication } from './applications.js?v=8';
+import { loadApplication } from './applications.js?v=9';
 import { takeUnlock } from './handoff.js?v=1';
-import { accessPath, PROJECTS } from './routes.js?v=5';
+import { accessPath, PROJECTS } from './routes.js?v=6';
 import { clearSession, readSession, saveSession } from './session.js?v=1';
 import { verifyContentKey } from './vault.js?v=4';
 import { readLocalVault, readPublishedVault } from './vault-store.js?v=1';
@@ -9,12 +9,10 @@ const target = document.documentElement.dataset.project;
 const portal = document.getElementById('return-link');
 const view = document.getElementById('project-view');
 const feedback = document.getElementById('project-state');
-const editions = document.getElementById('project-editions');
 const controller = new AbortController();
 let key = null;
 let expiryTimer = null;
 let objectUrls = [];
-let active = target;
 let renderId = 0;
 let historyBridgeHandler = null;
 
@@ -60,10 +58,6 @@ async function showProject(route) {
   const request = ++renderId;
   clearView();
   feedback.textContent = '正在从 GitHub 读取。';
-  for (const link of editions?.querySelectorAll('[data-edition]') ?? []) {
-    if (link.dataset.edition === route) link.setAttribute('aria-current', 'page');
-    else link.removeAttribute('aria-current');
-  }
   try {
     const { frame, urls } = await loadApplication(route, controller.signal);
     if (controller.signal.aborted || !key || request !== renderId) {
@@ -72,16 +66,6 @@ async function showProject(route) {
     }
     objectUrls = urls;
     if (route === 'history') bindHistoryUnlock(frame);
-    if (route === 'newspaper') {
-      frame.addEventListener('load', () => {
-        const heading = frame.contentDocument?.querySelector('h1.masthead-title')?.textContent || frame.contentDocument?.title || '';
-        const resolved = heading.toLowerCase().includes('morning') ? 'newspaper-morning' : 'newspaper-evening';
-        for (const link of editions?.querySelectorAll('[data-edition]') ?? []) {
-          if (link.dataset.edition === resolved) link.setAttribute('aria-current', 'page');
-          else link.removeAttribute('aria-current');
-        }
-      }, { once: true });
-    }
     view.replaceChildren(frame);
     feedback.textContent = '';
   } catch {
@@ -90,24 +74,6 @@ async function showProject(route) {
     }
   }
 }
-
-editions?.addEventListener('click', (event) => {
-  const link = event.target.closest('a[data-edition]');
-  if (!link || !key || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  const route = link.dataset.edition;
-  if (route === active || !route.startsWith('newspaper') || !PROJECTS.has(route)) return;
-  history.pushState({ route }, '', PROJECTS.get(route));
-  active = route;
-  showProject(route);
-});
-window.addEventListener('popstate', (event) => {
-  if (!key || !target.startsWith('newspaper')) return;
-  const route = event.state?.route ?? target;
-  if (!route.startsWith('newspaper') || !PROJECTS.has(route) || route === active) return;
-  active = route;
-  showProject(route);
-});
 
 function conceal() {
   clearTimeout(expiryTimer);
@@ -138,7 +104,7 @@ async function start() {
     expiryTimer = setTimeout(() => {
       clearSession();
       conceal();
-      location.replace(accessPath(active));
+      location.replace(accessPath(target));
     }, Math.max(0, expires - Date.now()));
   } catch {
     conceal();
@@ -146,7 +112,6 @@ async function start() {
     return;
   }
   portal.href = '/private/';
-  if (editions) editions.hidden = false;
   showProject(target);
 }
 
