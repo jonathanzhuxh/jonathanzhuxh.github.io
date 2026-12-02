@@ -12,6 +12,12 @@
   .profile-header { flex-wrap: wrap; }
   .private-header-nav { flex-basis: 100%; }
 }
+@media (min-width: 1000px) {
+  .private-grid { grid-template-columns: repeat(4, 1fr); }
+}
+@media (min-width: 760px) {
+  .settings-grid { grid-template-columns: repeat(2, 1fr); }
+}
 .auth-panel, .settings-panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-sm); padding: 1.5rem; }
 .auth-panel { width: min(100%, 28rem); }
 .auth-title { color: var(--heading); font: 700 1.3rem/1.35 var(--font-display); margin-bottom: 1rem; }
@@ -31,7 +37,3 @@ input[readonly] { background: var(--card-hi); }
 .feedback[data-error] { color: #b42318; }
 .vault-notice { margin-top: 1rem; }
 .settings-panel p + button, .settings-panel form button { margin-top: .8rem; }
-#archive-items { list-style: none; }
-#archive-items li + li { margin-top: .6rem; }
-#article { margin-top: 1rem; }
-#article-body { white-space: pre-wrap; overflow-wrap: anywhere; }
