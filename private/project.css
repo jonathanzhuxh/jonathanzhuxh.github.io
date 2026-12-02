@@ -12,13 +12,6 @@
   background: var(--page);
 }
 
-:root[data-project^="newspaper"] {
-  --header: #f3faf8e8;
-  --border: #d7e8e3;
-  --accent: #0f766e;
-  --accent-soft: #e8f6f2;
-}
-
 * { box-sizing: border-box; }
 [hidden], #project-state:empty { display: none !important; }
 
