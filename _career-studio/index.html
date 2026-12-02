@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Career Studio</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="assets/styles.css">
+  <script defer src="src/markdown.js"></script>
+  <script defer src="templates/cv.js"></script>
+  <script defer src="src/compatibility.js"></script>
+  <script defer src="src/i18n.js"></script>
+  <script defer src="src/docx.js"></script>
+  <script defer src="src/prompts.js"></script>
+  <script defer src="src/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">Career <b>Studio</b></div>
+    <div class="row">
+      <small>LOCAL-FIRST · V0.31</small>
+      <button id="language">中文</button>
+      <button id="import-markdown">Import Markdown</button>
+      <input id="markdown-folder" type="file" webkitdirectory multiple hidden>
+    </div>
+  </header>
+  <div class="shell">
+    <aside id="nav"></aside>
+    <main id="main"></main>
+  </div>
+</body>
+</html>

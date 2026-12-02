@@ -1,5 +1,5 @@
 const RAW = 'https://raw.githubusercontent.com/jonathanzhuxh/';
-const CAREER = RAW + 'App_Career_Studio/main/';
+const CAREER = RAW + 'jonathanzhuxh.github.io/main/_career-studio/';
 const NEWSPAPER = RAW + 'App_Newspaper/main/';
 const HISTORY = RAW + 'App_Private_History/main/';
 const EDITIONS = new Map([

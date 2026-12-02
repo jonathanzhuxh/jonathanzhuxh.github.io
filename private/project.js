@@ -1,4 +1,4 @@
-import { loadApplication } from './applications.js?v=5';
+import { loadApplication } from './applications.js?v=6';
 import { takeUnlock } from './handoff.js?v=1';
 import { accessPath, PROJECTS } from './routes.js?v=4';
 import { clearSession, readSession, saveSession } from './session.js?v=1';
