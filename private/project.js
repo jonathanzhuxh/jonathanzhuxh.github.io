@@ -18,6 +18,7 @@ let objectUrls = [];
 let active = target;
 let renderId = 0;
 let languageObserver = null;
+let historyBridgeHandler = null;
 
 async function checkKey(rawKey) {
   const local = readLocalVault();
@@ -32,10 +33,31 @@ async function checkKey(rawKey) {
 
 function clearView() {
   languageObserver?.disconnect();
+  if (historyBridgeHandler) {
+    window.removeEventListener('message', historyBridgeHandler);
+    historyBridgeHandler = null;
+  }
   if (careerTools) careerTools.hidden = true;
   view.replaceChildren();
   for (const url of objectUrls) URL.revokeObjectURL(url);
   objectUrls = [];
+}
+
+function bindHistoryUnlock(frame) {
+  const sendKey = () => {
+    if (!key || !frame.contentWindow) return;
+    frame.contentWindow.postMessage(
+      { type: 'jonathan-private-history-unlock', rawKey: new Uint8Array(key) },
+      '*'
+    );
+  };
+  historyBridgeHandler = (event) => {
+    if (event.source === frame.contentWindow && event.data?.type === 'jonathan-private-history-ready') {
+      sendKey();
+    }
+  };
+  window.addEventListener('message', historyBridgeHandler);
+  frame.addEventListener('load', sendKey, { once: true });
 }
 
 function bindCareerTools(frame) {
@@ -73,6 +95,7 @@ async function showProject(route) {
     }
     objectUrls = urls;
     if (route === 'career') bindCareerTools(frame);
+    if (route === 'history') bindHistoryUnlock(frame);
     view.replaceChildren(frame);
     feedback.textContent = '';
   } catch {
