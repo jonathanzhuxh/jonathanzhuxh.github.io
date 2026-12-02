@@ -1,6 +1,6 @@
 import { addPasskey, changePassword, decode, encode, random, removePasskey, unlockWithContentKey } from './vault.js?v=4';
 import { takeUnlock } from './handoff.js?v=1';
-import { accessPath, PROJECTS, safeRoute } from './routes.js?v=7';
+import { accessPath, PROJECTS, safeRoute } from './routes.js?v=8';
 import { clearSession, readSession, saveSession } from './session.js?v=1';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
 
@@ -52,6 +52,11 @@ function render() {
   const unlocked = Boolean(session);
   const route = activeRoute();
   el('private-nav').hidden = !unlocked;
+  if (unlocked && route === 'history') {
+    location.replace(PROJECTS.get(route));
+    return;
+  }
+
   const projectRoute = PROJECTS.has(route);
   el('dashboard').hidden = !unlocked || Boolean(route && !projectRoute);
   const legacyEntry = el('legacy-project-entry');
@@ -72,7 +77,6 @@ function render() {
   el('account-name').value = session?.contents.name ?? '';
   el('home-nav').hidden = !route;
   setCurrent(el('settings-nav'), route === 'settings');
-  if (unlocked && route === 'history') location.replace('/private/history/');
 }
 
 function conceal() {

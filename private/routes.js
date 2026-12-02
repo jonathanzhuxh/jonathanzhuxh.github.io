@@ -3,15 +3,15 @@ export const PROJECTS = new Map([
   ['newspaper', '/app_newspaper/?entry=6'],
   ['newspaper-morning', '/app_newspaper/morning.html?entry=6'],
   ['newspaper-evening', '/app_newspaper/evening.html?entry=6'],
-  ['history', '/private/history/'],
+  ['history', '/app_private_history/'],
 ]);
 
 function destination(route) {
-  return PROJECTS.get(route) ?? (route === 'history' ? '/private/history/' : route === 'settings' ? '/private/#settings' : '/private/');
+  return PROJECTS.get(route) ?? (route === 'settings' ? '/private/#settings' : '/private/');
 }
 
 export function safeRoute(route) {
-  return PROJECTS.has(route) || route === 'settings' || route === 'history' ? route : '';
+  return PROJECTS.has(route) || route === 'settings' ? route : '';
 }
 
 export function accessPath(route, recovery = false) {
