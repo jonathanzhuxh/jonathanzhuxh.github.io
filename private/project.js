@@ -1,4 +1,4 @@
-import { loadApplication } from './applications.js?v=6';
+import { loadApplication } from './applications.js?v=7';
 import { takeUnlock } from './handoff.js?v=1';
 import { accessPath, PROJECTS } from './routes.js?v=4';
 import { clearSession, readSession, saveSession } from './session.js?v=1';
@@ -62,21 +62,21 @@ function bindHistoryUnlock(frame) {
 
 function bindCareerTools(frame) {
   if (!careerTools) return;
-  frame.addEventListener('load', () => {
+  const connect = () => {
     const doc = frame.contentDocument;
     const buttons = Array.from(careerTools.querySelectorAll('[data-tool]'));
     const controls = buttons.map(button => doc?.getElementById(button.dataset.tool));
-    if (controls.some(control => !control)) return;
+    if (!buttons.length || controls.some(control => !control)) return;
+    frame.removeEventListener('load', connect);
     const syncLanguage = () => { buttons[0].textContent = controls[0].textContent; };
     syncLanguage();
     languageObserver?.disconnect();
     languageObserver = new MutationObserver(syncLanguage);
     languageObserver.observe(controls[0], { childList: true, characterData: true, subtree: true });
     for (const [index, button] of buttons.entries()) button.onclick = () => controls[index].click();
-    const originalHeader = controls[0].closest('header');
-    if (originalHeader) originalHeader.style.display = 'none';
     careerTools.hidden = false;
-  }, { once: true });
+  };
+  frame.addEventListener('load', connect);
 }
 
 async function showProject(route) {

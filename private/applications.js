@@ -85,6 +85,11 @@ async function career(signal) {
     doc.head.append(script);
   }
 
+  const embeddedHeader = doc.body.querySelector(':scope > header');
+  if (embeddedHeader) {
+    embeddedHeader.hidden = true;
+    embeddedHeader.style.setProperty('display', 'none', 'important');
+  }
   const frame = createFrame(doc, 'Career Studio', 'allow-same-origin allow-scripts allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox');
   frame.allow = 'clipboard-write';
   return { frame, urls };
