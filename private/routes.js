@@ -3,6 +3,7 @@ export const PROJECTS = new Map([
   ['newspaper', '/private/newspaper/'],
   ['newspaper-morning', '/private/newspaper/morning/'],
   ['newspaper-evening', '/private/newspaper/evening/'],
+  ['history', '/private/history/'],
 ]);
 
 function destination(route) {

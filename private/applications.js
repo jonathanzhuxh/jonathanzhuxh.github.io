@@ -1,6 +1,7 @@
 const RAW = 'https://raw.githubusercontent.com/jonathanzhuxh/';
 const CAREER = RAW + 'App_Career_Studio/main/';
 const NEWSPAPER = RAW + 'App_Newspaper/main/';
+const HISTORY = RAW + 'App_Private_History/main/';
 const EDITIONS = new Map([
   ['newspaper', 'index.html'],
   ['newspaper-morning', 'morning.html'],
@@ -89,8 +90,43 @@ async function career(signal) {
   return { frame, urls };
 }
 
+function historyAsset(path) {
+  const url = new URL(path, HISTORY);
+  if (!url.href.startsWith(HISTORY) || url.search || url.hash) throw new Error('Unsupported Private History asset');
+  return url.href;
+}
+
+async function privateHistory(signal) {
+  const source = await read(HISTORY + 'index.html', signal);
+  const original = new DOMParser().parseFromString(source, 'text/html');
+  const scriptUrls = Array.from(original.querySelectorAll('script[src]'), script => historyAsset(script.getAttribute('src')));
+  const doc = parse(source, "default-src 'none'; script-src blob:; style-src 'unsafe-inline'; img-src data: blob:; form-action 'none'; base-uri 'none'");
+  const styleLinks = Array.from(doc.querySelectorAll('link[rel="stylesheet"]'));
+  const [sheets, scripts] = await Promise.all([
+    Promise.all(styleLinks.map(link => read(historyAsset(link.getAttribute('href')), signal))),
+    Promise.all(scriptUrls.map(url => read(url, signal))),
+  ]);
+  for (const [index, link] of styleLinks.entries()) {
+    const style = doc.createElement('style');
+    style.textContent = sheets[index];
+    link.replaceWith(style);
+  }
+
+  const urls = scripts.map((script) => URL.createObjectURL(new Blob([script], { type: 'text/javascript' })));
+  for (const url of urls) {
+    const script = doc.createElement('script');
+    script.src = url;
+    script.defer = true;
+    doc.head.append(script);
+  }
+
+  const frame = createFrame(doc, 'Private History', 'allow-same-origin allow-scripts allow-forms');
+  return { frame, urls };
+}
+
 export async function loadApplication(route, signal) {
   if (route === 'career') return career(signal);
+  if (route === 'history') return privateHistory(signal);
   if (EDITIONS.has(route)) return newspaper(route, signal);
   throw new Error('Unknown application');
 }

@@ -1,46 +1,33 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-project="history">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>私家历史档案馆 · Jonathan ZHU</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://raw.githubusercontent.com; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+  <title>Private History · Jonathan ZHU</title>
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/home.css?v=1">
-  <link rel="stylesheet" href="/private/style.css?v=4">
-  <script type="module" src="/private/history.js?v=1"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/private/project.css?v=3">
+  <script type="module" src="/private/project.js?v=6"></script>
 </head>
 <body>
-  <main class="outer">
-    <header class="profile-header">
-      <div class="profile-meta">
-        <h1 class="identity-name">Private <em>History</em></h1>
-        <div class="identity-title">私家历史档案馆</div>
-      </div>
-      <nav class="private-nav private-header-nav" aria-label="私人领域">
-        <a href="/private/">私人主页</a>
-        <button id="history-lock" class="text-button" type="button">锁定</button>
-      </nav>
-    </header>
-    <noscript>请启用 JavaScript，再前往<a href="/private/login/?next=history">私人登录</a>。</noscript>
-    <section id="archive" class="section-group" hidden>
-      <div class="group-header">
-        <h2 class="group-label">私家历史档案馆</h2>
-        <div class="group-rule" aria-hidden="true"></div>
-      </div>
-      <ul id="archive-items"></ul>
-      <p id="empty-archive" class="muted" hidden>档案馆还没有收录文章。</p>
-      <article id="article" class="settings-panel" hidden>
-        <h3 id="article-title" class="proj-title"></h3>
-        <p id="article-body"></p>
-      </article>
-    </section>
-
-  </main>
+  <header class="project-bar">
+    <div class="project-identity">
+      <a id="return-link" class="project-home" href="/private/" aria-label="返回私人主页" title="返回私人主页">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/>
+          <path d="M9 21v-7h6v7"/>
+        </svg>
+      </a>
+      <h1 class="project-brand">Private <b>History</b></h1>
+    </div>
+  </header>
+  <p id="project-state" role="status">正在验证私人领域会话。</p>
+  <noscript><p><a href="/private/login/?next=history">前往私人领域解锁</a></p></noscript>
+  <main id="project-view" aria-label="Private History"></main>
 </body>
 </html>
