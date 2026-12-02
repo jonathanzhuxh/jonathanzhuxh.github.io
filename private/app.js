@@ -1,5 +1,5 @@
 import { addPasskey, changePassword, decode, encode, random, removePasskey, unlockWithContentKey } from './vault.js?v=4';
-import { takeUnlock } from './handoff.js?v=1';
+import { APPS, createKeyConfig, downloadJson } from './envelope.js?v=1';
 import { accessPath, PROJECTS, safeRoute } from './routes.js?v=8';
 import { clearSession, readSession, saveSession } from './session.js?v=1';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
@@ -203,6 +203,21 @@ el('download').addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
+// One RSA key pair per app. Publishers (GitHub Actions / local task) only receive the public key;
+// the private key is wrapped by a key derived from the vault, so every signed-in device can decrypt.
+for (const button of document.querySelectorAll('[data-app-key]')) {
+  button.addEventListener('click', () => {
+    const appId = button.dataset.appKey;
+    if (!session || activeRoute() !== 'settings' || !APPS[appId]) return;
+    run(async (started) => {
+      const config = await createKeyConfig(session.rawKey, appId);
+      if (started !== generation) return;
+      downloadJson(APPS[appId].keyFile, config);
+      status('已生成 ' + APPS[appId].keyFile + '。请上传到对应应用仓库根目录。重新生成会使旧密文失效，需重新同步。');
+    }, '无法生成加密密钥。');
+  });
+}
+
 passwordForm.addEventListener('submit', (event) => {
   event.preventDefault();
   if (!session || activeRoute() !== 'settings') return;
@@ -276,8 +291,7 @@ async function checkPublication() {
 }
 
 async function init() {
-  const legacy = await takeUnlock('home');
-  const saved = legacy ? { rawKey: legacy, expires: 0 } : await readSession();
+  const saved = await readSession();
   if (!saved) {
     location.replace(accessPath(activeRoute()));
     return;
@@ -296,7 +310,7 @@ async function init() {
   try {
     if (!vault) throw new Error('Missing vault');
     const opened = await unlockWithContentKey(vault, saved.rawKey);
-    const expires = legacy ? await saveSession(saved.rawKey) : saved.expires;
+    const expires = saved.expires;
     showUnlocked(opened, started, expires);
   } catch {
     saved.rawKey.fill(0);
