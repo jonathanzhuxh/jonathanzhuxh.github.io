@@ -5,20 +5,51 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <title>私人领域 · Jonathan Zhu</title>
-  <style>
-    body { margin: 0; background: #f8fafc; color: #0f172a; font: 1rem/1.5 system-ui, sans-serif; }
-    main { width: min(100% - 2.5rem, 24rem); margin: 16vh auto 0; }
-    h1 { margin: 0 0 1.25rem; font-size: 1.65rem; }
-    p { margin: .75rem 0; }
-    a { display: inline-block; color: #1d4ed8; padding: .45rem 0; }
-  </style>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
 </head>
 <body>
+  <header><a href="../">返回主页</a></header>
   <main>
-    <h1>私人领域</h1>
-    <p><a href="https://jonathan-zhu-private-space.attentivejive2.chatgpt.site" rel="noreferrer">继续登录</a></p>
-    <p><a href="../">返回主页</a></p>
+    <h1 id="heading">私人领域</h1>
+    <p id="status" role="status">正在读取加密档案。</p>
+    <noscript>请启用 JavaScript，以便在此浏览器解密档案。</noscript>
+
+    <form id="credentials" method="post" hidden>
+      <label>用户名 <input id="username" type="text" autocomplete="username" required minlength="2" maxlength="48"></label>
+      <label>密码 <input id="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+      <p id="password-hint" class="muted" hidden>请使用独立的随机密码，至少 12 个字符。忘记密码后无法用密码找回档案。</p>
+      <button id="submit" type="submit">解锁</button>
+      <button id="passkey-unlock" class="secondary" type="button" hidden>使用通行密钥</button>
+    </form>
+    <button id="start-setup" type="button" hidden>创建加密档案</button>
+
+    <section id="dashboard" hidden>
+      <nav aria-label="应用与档案">
+        <ul id="apps"></ul>
+      </nav>
+      <section id="archive" hidden>
+        <h2>私家历史档案馆</h2>
+        <ul id="archive-items"></ul>
+        <p id="empty-archive" class="muted" hidden>档案馆还没有收录文章。</p>
+        <div id="article" hidden>
+          <h3 id="article-title"></h3>
+          <p id="article-body"></p>
+        </div>
+      </section>
+      <div class="actions">
+        <button id="enroll" class="secondary" type="button" hidden>设置通行密钥</button>
+        <button id="download" class="secondary" type="button">下载加密档案</button>
+        <button id="lock" class="secondary" type="button">锁定</button>
+      </div>
+      <p id="publish-note" class="muted" hidden>要在其他设备使用，请下载 <code>vault.json</code> 并上传到这个仓库的 <code>private/</code> 目录。<a href="https://github.com/jonathanzhuxh/jonathanzhuxh.github.io/upload/main/private" target="_blank" rel="noopener noreferrer">前往 GitHub 上传</a></p>
+    </section>
+
+    <div id="file-controls" hidden>
+      <label class="file">打开已有的加密档案 <input id="import-file" type="file" accept=".json,application/json"></label>
+    </div>
   </main>
 </body>
 </html>
