@@ -96,6 +96,16 @@ async function showProject(route) {
     objectUrls = urls;
     if (route === 'career') bindCareerTools(frame);
     if (route === 'history') bindHistoryUnlock(frame);
+    if (route === 'newspaper') {
+      frame.addEventListener('load', () => {
+        const heading = frame.contentDocument?.querySelector('h1.masthead-title')?.textContent || frame.contentDocument?.title || '';
+        const resolved = heading.toLowerCase().includes('morning') ? 'newspaper-morning' : 'newspaper-evening';
+        for (const link of editions?.querySelectorAll('[data-edition]') ?? []) {
+          if (link.dataset.edition === resolved) link.setAttribute('aria-current', 'page');
+          else link.removeAttribute('aria-current');
+        }
+      }, { once: true });
+    }
     view.replaceChildren(frame);
     feedback.textContent = '';
   } catch {

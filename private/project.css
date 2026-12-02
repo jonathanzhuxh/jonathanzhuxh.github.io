@@ -113,4 +113,51 @@ body {
   .project-bar nav :is(a, button) { padding: 6px 9px; }
 }
 
+.project-bar nav.edition-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--page);
+}
+
+.project-bar nav.edition-switch a.edition-tab {
+  width: 44px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #64748b;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.project-bar nav.edition-switch a.edition-tab svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+}
+
+.project-bar nav.edition-switch a.edition-tab:hover {
+  filter: none;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.project-bar nav.edition-switch a.edition-tab[aria-current="page"] {
+  background: var(--surface);
+  border: 0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+
+.project-bar nav.edition-switch a.edition-tab.sun[aria-current="page"] {
+  color: #d97706;
+}
+
+.project-bar nav.edition-switch a.edition-tab.moon[aria-current="page"] {
+  color: #4338ca;
+}
+
 @media print { .project-bar { display: none; } }
