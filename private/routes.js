@@ -1,5 +1,5 @@
 export const PROJECTS = new Map([
-  ['career', '/App_Career_Studio/?entry=5'],
+  ['career', '/app_career_studio/?entry=5'],
   ['newspaper', '/app_newspaper/?entry=6'],
   ['newspaper-morning', '/app_newspaper/morning.html?entry=6'],
   ['newspaper-evening', '/app_newspaper/evening.html?entry=6'],

@@ -1,6 +1,6 @@
 import { addPasskey, changePassword, decode, encode, random, removePasskey, unlockWithContentKey } from './vault.js?v=4';
 import { takeUnlock } from './handoff.js?v=1';
-import { accessPath, PROJECTS, safeRoute } from './routes.js?v=6';
+import { accessPath, PROJECTS, safeRoute } from './routes.js?v=7';
 import { clearSession, readSession, saveSession } from './session.js?v=1';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
 
