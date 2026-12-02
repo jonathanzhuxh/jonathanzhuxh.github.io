@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/home.css?v=1">
   <link rel="stylesheet" href="./style.css?v=4">
-  <script type="module" src="./app.js?v=5"></script>
+  <script type="module" src="./app.js?v=6"></script>
 </head>
 <body>
   <main class="outer">
@@ -31,23 +31,7 @@
     </header>
 
     <p id="status" class="feedback" role="status" hidden></p>
-    <noscript>请启用 JavaScript，以便在此浏览器解密档案。</noscript>
-
-    <section id="sign-in" class="auth-panel" hidden>
-      <h2 id="heading" class="auth-title">解锁私人领域</h2>
-      <p id="locked-route" class="muted" hidden>解锁后将打开所选页面。</p>
-      <form id="credentials" method="post" autocomplete="on" hidden>
-        <label>用户名 <input id="username" name="username" type="text" autocomplete="username" required minlength="2" maxlength="48"></label>
-        <label>密码 <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
-        <p id="password-hint" class="muted" hidden>请使用独立的随机密码，至少 12 个字符。</p>
-        <div class="actions">
-          <button id="submit" class="private-button primary" type="submit">解锁</button>
-          <button id="passkey-unlock" class="private-button" type="button" hidden>使用通行密钥</button>
-        </div>
-      </form>
-      <button id="start-setup" class="private-button primary" type="button" hidden>创建加密档案</button>
-      <label class="file">打开已有的加密档案 <input id="import-file" type="file" accept=".json,application/json"></label>
-    </section>
+    <noscript>请启用 JavaScript，再前往<a href="/private/login/">私人登录</a>。</noscript>
 
     <section id="dashboard" class="section-group" hidden>
       <div class="group-header">

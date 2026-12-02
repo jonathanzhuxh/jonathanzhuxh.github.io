@@ -1,15 +1,10 @@
-import {
-  addPasskey, changePassword, createVault, decode, encode, MAX_VAULT_LENGTH, MIN_PASSWORD_LENGTH,
-  parseVault, random, removePasskey, unlockPasskey, unlockPassword, unlockWithContentKey,
-} from './vault.js?v=4';
-import { goWithUnlock, PROJECTS, takeUnlock } from './handoff.js?v=1';
+import { addPasskey, changePassword, decode, encode, random, removePasskey, unlockWithContentKey } from './vault.js?v=4';
+import { takeUnlock } from './handoff.js?v=1';
+import { accessPath, continueTo, PROJECTS, safeRoute } from './routes.js?v=1';
+import { clearSession, readSession, saveSession } from './session.js?v=1';
+import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
 
-const ROUTES = new Set(['settings', 'history', ...PROJECTS.keys()]);
-const LOCAL_KEY = 'jonathan-private-vault-v1';
 const el = (id) => document.getElementById(id);
-const form = el('credentials');
-const username = el('username');
-const password = el('password');
 const passwordForm = el('change-password');
 const canUsePasskey = Boolean(window.PublicKeyCredential && navigator.credentials);
 let vault = null;
@@ -17,12 +12,11 @@ let publishedVault = null;
 let vaultBase = null;
 let checkingPublication = false;
 let session = null;
+let expiryTimer = null;
 let pendingPasskey = null;
-let setup = false;
 let ready = false;
 let busy = false;
 let generation = 0;
-let openingProject = false;
 
 function status(message = '', error = false) {
   const feedback = el('status');
@@ -31,49 +25,17 @@ function status(message = '', error = false) {
   feedback.toggleAttribute('data-error', error);
 }
 
-function archiveFingerprint(item) {
-  return item ? [item.password.box.iv, item.content.iv, item.passkey?.box.iv ?? ''].join('.') : null;
-}
-
 function saveLocal() {
-  try {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify({ vault, base: vaultBase }));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function readLocal() {
-  try {
-    const cached = JSON.parse(localStorage.getItem(LOCAL_KEY));
-    if (!cached || cached.base !== vaultBase) return null;
-    return parseVault(JSON.stringify(cached.vault));
-  } catch {
-    return null;
-  }
+  return saveLocalVault(vault, vaultBase);
 }
 
 function activeRoute() {
-  const route = location.hash.slice(1);
-  return ROUTES.has(route) ? route : '';
+  return safeRoute(location.hash.slice(1));
 }
 
 function setCurrent(link, current) {
   if (current) link.setAttribute('aria-current', 'page');
   else link.removeAttribute('aria-current');
-}
-
-async function openProject(route, replace = false) {
-  if (!session || openingProject || !PROJECTS.has(route)) return;
-  openingProject = true;
-  try {
-    await goWithUnlock(route, session.rawKey, replace);
-  } catch {
-    status('无法继续到项目页面。请允许网站保存会话，或返回私人主页后重试。', true);
-  } finally {
-    openingProject = false;
-  }
 }
 
 function hasLocalChanges() {
@@ -89,32 +51,21 @@ function renderSyncNotice() {
 function render() {
   const unlocked = Boolean(session);
   const route = activeRoute();
-  el('heading').textContent = setup ? '设置私人领域' : '解锁私人领域';
-  el('sign-in').hidden = unlocked;
-  el('locked-route').hidden = setup || !route;
-  form.hidden = unlocked || (!vault && !setup);
-  el('start-setup').hidden = !ready || Boolean(vault) || setup;
   el('private-nav').hidden = !unlocked;
   el('dashboard').hidden = !unlocked || Boolean(route);
   el('settings').hidden = !unlocked || route !== 'settings';
   el('archive').hidden = !unlocked || route !== 'history';
-  el('password-hint').hidden = !setup;
-  el('passkey-unlock').hidden = setup || !canUsePasskey || !vault?.passkey;
   el('enroll').hidden = !canUsePasskey || Boolean(vault?.passkey);
   el('remove-passkey').hidden = !vault?.passkey;
   el('passkey-state').textContent = vault?.passkey
     ? '当前加密档案已设置通行密钥。'
     : '当前加密档案未设置通行密钥。';
   el('enroll').textContent = pendingPasskey ? '完成通行密钥设置' : '设置通行密钥';
-  el('submit').textContent = setup ? '创建并解锁' : '解锁';
   renderSyncNotice();
   el('account-name').value = session?.contents.name ?? '';
   el('home-nav').hidden = !route;
   setCurrent(el('settings-nav'), route === 'settings');
-  if (setup) password.minLength = MIN_PASSWORD_LENGTH;
-  else password.removeAttribute('minlength');
-  password.autocomplete = setup ? 'new-password' : 'current-password';
-  if (unlocked && PROJECTS.has(route)) openProject(route, true);
+  if (unlocked && PROJECTS.has(route)) continueTo(route);
 }
 
 function renderContents() {
@@ -136,12 +87,12 @@ function renderContents() {
   }
 }
 
-function lock() {
+function conceal() {
+  clearTimeout(expiryTimer);
   generation += 1;
   session?.rawKey.fill(0);
   session = null;
   pendingPasskey = null;
-  form.reset();
   passwordForm.reset();
   el('archive-items').replaceChildren();
   el('article-title').textContent = '';
@@ -152,23 +103,22 @@ function lock() {
   render();
 }
 
-function showUnlocked(opened, started) {
+function showUnlocked(opened, started, expires) {
   if (started !== generation) {
     opened.rawKey.fill(0);
     return;
   }
   session = opened;
-  setup = false;
+  expiryTimer = setTimeout(lock, Math.max(0, expires - Date.now()));
   renderContents();
   status();
   render();
-  form.reset();
 }
 
 async function run(callback, fallback) {
   if (busy) return;
   busy = true;
-  const controlIds = ['submit', 'passkey-unlock', 'enroll', 'remove-passkey', 'start-setup', 'import-file', 'save-password'];
+  const controlIds = ['enroll', 'remove-passkey', 'save-password'];
   for (const id of controlIds) el(id).disabled = true;
   status();
   const started = generation;
@@ -181,43 +131,6 @@ async function run(callback, fallback) {
     for (const id of controlIds) el(id).disabled = false;
   }
 }
-
-el('start-setup').addEventListener('click', () => {
-  setup = true;
-  status();
-  render();
-  username.focus();
-});
-
-form.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const creating = setup;
-  const name = username.value.normalize('NFC').trim();
-  const secret = password.value;
-  run(async (started) => {
-    try {
-      if (creating) {
-        const generated = await createVault(name, secret, { name, apps: [], articles: [] });
-        const opened = await unlockPassword(generated, name, secret);
-        if (started !== generation) {
-          opened.rawKey.fill(0);
-          return;
-        }
-        vault = generated;
-        const saved = saveLocal();
-        showUnlocked(opened, started);
-        status(saved ? '档案已加密并保存在此浏览器。' : '请下载加密档案以保留本次设置。');
-        return;
-      }
-      if (!vault) return;
-      const opened = await unlockPassword(vault, name, secret);
-      if (started === generation) saveLocal();
-      showUnlocked(opened, started);
-    } finally {
-      password.value = '';
-    }
-  }, creating ? '创建失败。请确认用户名至少 2 个字符，密码至少 12 个字符。' : '无法解锁。请检查用户名、密码和所选档案。');
-});
 
 function extensionOutput(credential) {
   const first = credential?.getClientExtensionResults().prf?.results?.first;
@@ -294,20 +207,6 @@ el('remove-passkey').addEventListener('click', () => {
   status(saved ? '已移除通行密钥。你可以重新设置。' : '已移除通行密钥，请下载新版加密档案以保存。');
 });
 
-el('passkey-unlock').addEventListener('click', () => {
-  run(async (started) => {
-    const credential = await evaluatePasskey(vault.passkey.id, decode(vault.passkey.salt));
-    const output = extensionOutput(credential);
-    if (!output) throw new Error('No PRF output');
-    try {
-      const opened = await unlockPasskey(vault, output);
-      showUnlocked(opened, started);
-    } finally {
-      output.fill(0);
-    }
-  }, '无法用通行密钥解锁，请使用密码或在支持的浏览器里重试。');
-});
-
 el('download').addEventListener('click', () => {
   if (!session || activeRoute() !== 'settings' || !vault) return;
   const url = URL.createObjectURL(new Blob([JSON.stringify(vault, null, 2) + '\n'], { type: 'application/json' }));
@@ -316,20 +215,6 @@ el('download').addEventListener('click', () => {
   link.download = 'vault.json';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-
-el('import-file').addEventListener('change', (event) => {
-  const file = event.target.files[0];
-  if (!file) return;
-  run(async () => {
-    if (file.size > MAX_VAULT_LENGTH) throw new Error('Vault too large');
-    vault = parseVault(await file.text());
-    vaultBase = archiveFingerprint(publishedVault);
-    setup = false;
-    render();
-    username.focus();
-  }, '无法打开这个加密档案。');
-  event.target.value = '';
 });
 
 passwordForm.addEventListener('submit', (event) => {
@@ -365,24 +250,17 @@ window.addEventListener('hashchange', () => {
   render();
 });
 
-el('dashboard').addEventListener('click', (event) => {
-  const link = event.target.closest('a[data-project]');
-  if (!link || !session || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  event.preventDefault();
-  openProject(link.dataset.project);
-});
+function lock() {
+  clearSession();
+  conceal();
+  location.replace(accessPath(activeRoute()));
+}
 
 el('lock').addEventListener('click', lock);
-window.addEventListener('pagehide', lock);
-
-async function readPublishedVault() {
-  const url = new URL('./vault.json', location.href);
-  url.searchParams.set('refresh', String(Date.now()));
-  const response = await fetch(url, { cache: 'no-store', credentials: 'omit' });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error('Unable to read vault');
-  return parseVault(await response.text());
-}
+window.addEventListener('pagehide', conceal);
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted && !session) location.reload();
+});
 
 async function checkPublication() {
   if (!ready || checkingPublication || document.hidden) return;
@@ -399,7 +277,7 @@ async function checkPublication() {
       renderSyncNotice();
       return;
     }
-    if (!session && !busy && !setup && !hasLocalChanges()) {
+    if (!session && !busy && !hasLocalChanges()) {
       vault = latest;
       vaultBase = fingerprint;
       render();
@@ -412,26 +290,33 @@ async function checkPublication() {
 }
 
 async function init() {
-  const handoff = await takeUnlock('home');
+  const legacy = await takeUnlock('home');
+  const saved = legacy ? { rawKey: legacy, expires: 0 } : await readSession();
+  if (!saved) {
+    location.replace(accessPath(activeRoute()));
+    return;
+  }
+  const local = readLocalVault();
   try {
     publishedVault = await readPublishedVault();
     ready = true;
-    status();
+    vaultBase = archiveFingerprint(publishedVault);
+    vault = local && local.base === vaultBase ? local.vault : publishedVault;
   } catch {
-    status('无法读取 GitHub 上的加密档案。你可以打开手头的档案文件。', true);
+    vault = local?.vault ?? null;
+    vaultBase = local?.base ?? null;
   }
-  vaultBase = archiveFingerprint(publishedVault);
-  vault = readLocal() ?? publishedVault;
-  if (handoff && vault) {
-    try {
-      showUnlocked(await unlockWithContentKey(vault, handoff), generation);
-      return;
-    } catch {
-      status('请再次解锁私人领域。', true);
-    }
+  const started = generation;
+  try {
+    if (!vault) throw new Error('Missing vault');
+    const opened = await unlockWithContentKey(vault, saved.rawKey);
+    const expires = legacy ? await saveSession(saved.rawKey) : saved.expires;
+    showUnlocked(opened, started, expires);
+  } catch {
+    saved.rawKey.fill(0);
+    clearSession();
+    location.replace(accessPath(activeRoute()));
   }
-  handoff?.fill(0);
-  render();
 }
 
 window.addEventListener('focus', checkPublication);
