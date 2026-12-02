@@ -5,58 +5,143 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>私人领域 · Jonathan Zhu</title>
-  <link rel="stylesheet" href="./style.css?v=2">
-  <script type="module" src="./app.js?v=2"></script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://raw.githubusercontent.com; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+  <title>私人领域 · Jonathan ZHU</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/home.css?v=1">
+  <link rel="stylesheet" href="./style.css?v=3">
+  <script type="module" src="./app.js?v=3"></script>
 </head>
 <body>
-  <header><a href="../">返回主页</a></header>
-  <main>
-    <h1 id="heading">私人领域</h1>
-    <p id="status" role="status">正在读取加密档案。</p>
+  <main class="outer">
+    <header class="profile-header">
+      <img src="../assets/avatar.webp" alt="Jonathan Zhu" class="avatar" width="76" height="76">
+      <div class="profile-meta">
+        <h1 class="identity-name">Jonathan <em>ZHU</em></h1>
+        <div class="identity-title">私人领域</div>
+      </div>
+    </header>
+
+    <nav id="private-nav" class="private-nav" aria-label="私人领域" hidden>
+      <a href="#" id="home-nav">私人主页</a>
+      <a href="#settings" id="settings-nav">档案管理</a>
+      <button id="lock" class="text-button" type="button">锁定</button>
+    </nav>
+
+    <p id="status" class="feedback" role="status" hidden></p>
     <noscript>请启用 JavaScript，以便在此浏览器解密档案。</noscript>
 
-    <form id="credentials" method="post" autocomplete="on" hidden>
-      <label>用户名 <input id="username" name="username" type="text" autocomplete="username" required minlength="2" maxlength="48"></label>
-      <label>密码 <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
-      <p id="password-hint" class="muted" hidden>请使用独立的随机密码，至少 12 个字符。忘记密码后无法用密码找回档案。</p>
-      <button id="submit" type="submit">解锁</button>
-      <button id="passkey-unlock" class="secondary" type="button" hidden>使用通行密钥</button>
-    </form>
-    <button id="start-setup" type="button" hidden>创建加密档案</button>
-
-    <section id="dashboard" hidden>
-      <nav aria-label="应用与档案">
-        <ul id="apps"></ul>
-      </nav>
-      <section id="archive" hidden>
-        <h2>私家历史档案馆</h2>
-        <ul id="archive-items"></ul>
-        <p id="empty-archive" class="muted" hidden>档案馆还没有收录文章。</p>
-        <div id="article" hidden>
-          <h3 id="article-title"></h3>
-          <p id="article-body"></p>
-        </div>
-      </section>
-      <section id="passkey-settings" aria-labelledby="passkey-heading">
-        <h2 id="passkey-heading">通行密钥管理</h2>
-        <p id="passkey-state" class="muted"></p>
+    <section id="sign-in" class="auth-panel" hidden>
+      <h2 id="heading" class="auth-title">解锁私人领域</h2>
+      <p id="locked-route" class="muted" hidden>解锁后将打开所选页面。</p>
+      <form id="credentials" method="post" autocomplete="on" hidden>
+        <label>用户名 <input id="username" name="username" type="text" autocomplete="username" required minlength="2" maxlength="48"></label>
+        <label>密码 <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <p id="password-hint" class="muted" hidden>请使用独立的随机密码，至少 12 个字符。</p>
         <div class="actions">
-          <button id="enroll" class="secondary" type="button" hidden>设置通行密钥</button>
-          <button id="remove-passkey" class="secondary" type="button" hidden>移除通行密钥</button>
+          <button id="submit" class="private-button primary" type="submit">解锁</button>
+          <button id="passkey-unlock" class="private-button" type="button" hidden>使用通行密钥</button>
         </div>
-      </section>
-      <div class="actions">
-        <button id="download" class="secondary" type="button">下载加密档案</button>
-        <button id="lock" class="secondary" type="button">锁定</button>
-      </div>
-      <p id="publish-note" class="muted" hidden>要在其他设备使用，请下载 <code>vault.json</code> 并上传到这个仓库的 <code>private/</code> 目录。<a href="https://github.com/jonathanzhuxh/jonathanzhuxh.github.io/upload/main/private" target="_blank" rel="noopener noreferrer">前往 GitHub 上传</a></p>
+      </form>
+      <button id="start-setup" class="private-button primary" type="button" hidden>创建加密档案</button>
+      <label class="file">打开已有的加密档案 <input id="import-file" type="file" accept=".json,application/json"></label>
     </section>
 
-    <div id="file-controls" hidden>
-      <label class="file">打开已有的加密档案 <input id="import-file" type="file" accept=".json,application/json"></label>
-    </div>
+    <section id="dashboard" class="section-group" hidden>
+      <div class="group-header">
+        <h2 class="group-label">私人主页</h2>
+        <div class="group-rule" aria-hidden="true"></div>
+      </div>
+      <div class="grid">
+        <a class="proj-card" href="#newspaper">
+          <div class="proj-body">
+            <h3 class="proj-title">Newspaper</h3>
+            <p class="proj-desc">阅读我的早报和晚报。</p>
+          </div>
+          <div class="proj-footer"><span class="proj-fullname">打开私人报纸</span><span class="proj-arrow" aria-hidden="true">→</span></div>
+        </a>
+        <a class="proj-card blue" href="#career">
+          <div class="proj-body">
+            <h3 class="proj-title">Career Studio</h3>
+            <p class="proj-desc">整理职业经历、简历和求职准备。</p>
+          </div>
+          <div class="proj-footer"><span class="proj-fullname">打开职业生涯工作台</span><span class="proj-arrow" aria-hidden="true">→</span></div>
+        </a>
+        <a class="proj-card green" href="#history">
+          <div class="proj-body">
+            <h3 class="proj-title">Private History</h3>
+            <p class="proj-desc">收藏旧文和回忆，记录自己的历史。</p>
+          </div>
+          <div class="proj-footer"><span class="proj-fullname">打开私家历史档案馆</span><span class="proj-arrow" aria-hidden="true">→</span></div>
+        </a>
+      </div>
+      <p id="pending-changes" class="muted vault-notice" hidden>有未上传的档案更改。<a href="#settings">前往档案管理</a></p>
+    </section>
+
+    <section id="settings" class="section-group" hidden>
+      <div class="group-header">
+        <h2 class="group-label">档案管理</h2>
+        <div class="group-rule" aria-hidden="true"></div>
+      </div>
+      <div class="grid settings-grid">
+        <section class="settings-panel">
+          <h3 class="proj-title">账号与密码</h3>
+          <form id="change-password" method="post" autocomplete="on">
+            <label>用户名 <input id="account-name" name="username" autocomplete="username" readonly></label>
+            <label>当前密码 <input id="current-password" name="current-password" type="password" autocomplete="current-password" required maxlength="128"></label>
+            <label>新密码 <input id="new-password" name="new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+            <label>再次输入新密码 <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+            <p class="muted">新密码至少 12 个字符。</p>
+            <button id="save-password" class="private-button primary" type="submit">更改密码</button>
+          </form>
+        </section>
+        <section class="settings-panel">
+          <h3 class="proj-title">通行密钥</h3>
+          <p id="passkey-state" class="muted"></p>
+          <div class="actions">
+            <button id="enroll" class="private-button" type="button" hidden>设置通行密钥</button>
+            <button id="remove-passkey" class="private-button" type="button" hidden>移除通行密钥</button>
+          </div>
+        </section>
+        <section class="settings-panel">
+          <h3 class="proj-title">加密档案</h3>
+          <button id="download" class="private-button" type="button">下载加密档案</button>
+          <p id="publish-note" class="muted vault-notice" hidden>要同步更改，请下载新版 <code>vault.json</code>，再上传到仓库的 <code>private/</code> 目录。<a href="https://github.com/jonathanzhuxh/jonathanzhuxh.github.io/upload/main/private" target="_blank" rel="noopener noreferrer">前往 GitHub 上传</a></p>
+        </section>
+      </div>
+    </section>
+
+    <section id="archive" class="section-group" hidden>
+      <div class="group-header">
+        <h2 class="group-label">私家历史档案馆</h2>
+        <div class="group-rule" aria-hidden="true"></div>
+      </div>
+      <ul id="archive-items"></ul>
+      <p id="empty-archive" class="muted" hidden>档案馆还没有收录文章。</p>
+      <article id="article" class="settings-panel" hidden>
+        <h3 id="article-title" class="proj-title"></h3>
+        <p id="article-body"></p>
+      </article>
+    </section>
+
+    <section id="reader" class="section-group" hidden>
+      <div class="group-header">
+        <h2 id="reader-title" class="group-label"></h2>
+        <div class="group-rule" aria-hidden="true"></div>
+      </div>
+      <nav id="editions" class="private-nav edition-nav" aria-label="报纸期次" hidden>
+        <a href="#newspaper" data-edition="newspaper">最新一期</a>
+        <a href="#newspaper-morning" data-edition="newspaper-morning">早报</a>
+        <a href="#newspaper-evening" data-edition="newspaper-evening">晚报</a>
+      </nav>
+      <p id="reader-state" class="muted" role="status"></p>
+      <div id="application"></div>
+    </section>
+
+    <footer class="site-footer"><a class="private-space-link" href="../">返回公开主页</a></footer>
   </main>
 </body>
 </html>

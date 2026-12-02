@@ -107,6 +107,19 @@ export async function unlockPassword(vault, username, password) {
   return unlockContent(vault, await open(key, vault.password.box, 'password'));
 }
 
+export async function changePassword(vault, username, currentPassword, newPassword) {
+  if (newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > 128) throw new Error('Invalid password length');
+  const current = await passwordKey(username, currentPassword, decode(vault.password.salt));
+  const rawKey = await open(current, vault.password.box, 'password');
+  try {
+    const salt = random(16);
+    const replacement = await passwordKey(username, newPassword, salt);
+    return { ...vault, password: { salt: encode(salt), box: await seal(replacement, rawKey, 'password') } };
+  } finally {
+    rawKey.fill(0);
+  }
+}
+
 export async function addPasskey(vault, rawKey, id, salt, output) {
   const box = await seal(await importKey(output), rawKey, 'passkey');
   return { ...vault, passkey: { id, salt: encode(salt), box } };
