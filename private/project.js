@@ -1,6 +1,6 @@
-import { loadApplication } from './applications.js?v=7';
+import { loadApplication } from './applications.js?v=8';
 import { takeUnlock } from './handoff.js?v=1';
-import { accessPath, PROJECTS } from './routes.js?v=4';
+import { accessPath, PROJECTS } from './routes.js?v=5';
 import { clearSession, readSession, saveSession } from './session.js?v=1';
 import { verifyContentKey } from './vault.js?v=4';
 import { readLocalVault, readPublishedVault } from './vault-store.js?v=1';
@@ -10,14 +10,12 @@ const portal = document.getElementById('return-link');
 const view = document.getElementById('project-view');
 const feedback = document.getElementById('project-state');
 const editions = document.getElementById('project-editions');
-const careerTools = document.getElementById('career-tools');
 const controller = new AbortController();
 let key = null;
 let expiryTimer = null;
 let objectUrls = [];
 let active = target;
 let renderId = 0;
-let languageObserver = null;
 let historyBridgeHandler = null;
 
 async function checkKey(rawKey) {
@@ -32,12 +30,10 @@ async function checkKey(rawKey) {
 }
 
 function clearView() {
-  languageObserver?.disconnect();
   if (historyBridgeHandler) {
     window.removeEventListener('message', historyBridgeHandler);
     historyBridgeHandler = null;
   }
-  if (careerTools) careerTools.hidden = true;
   view.replaceChildren();
   for (const url of objectUrls) URL.revokeObjectURL(url);
   objectUrls = [];
@@ -60,25 +56,6 @@ function bindHistoryUnlock(frame) {
   frame.addEventListener('load', sendKey, { once: true });
 }
 
-function bindCareerTools(frame) {
-  if (!careerTools) return;
-  const connect = () => {
-    const doc = frame.contentDocument;
-    const buttons = Array.from(careerTools.querySelectorAll('[data-tool]'));
-    const controls = buttons.map(button => doc?.getElementById(button.dataset.tool));
-    if (!buttons.length || controls.some(control => !control)) return;
-    frame.removeEventListener('load', connect);
-    const syncLanguage = () => { buttons[0].textContent = controls[0].textContent; };
-    syncLanguage();
-    languageObserver?.disconnect();
-    languageObserver = new MutationObserver(syncLanguage);
-    languageObserver.observe(controls[0], { childList: true, characterData: true, subtree: true });
-    for (const [index, button] of buttons.entries()) button.onclick = () => controls[index].click();
-    careerTools.hidden = false;
-  };
-  frame.addEventListener('load', connect);
-}
-
 async function showProject(route) {
   const request = ++renderId;
   clearView();
@@ -94,7 +71,6 @@ async function showProject(route) {
       return;
     }
     objectUrls = urls;
-    if (route === 'career') bindCareerTools(frame);
     if (route === 'history') bindHistoryUnlock(frame);
     if (route === 'newspaper') {
       frame.addEventListener('load', () => {
@@ -126,7 +102,7 @@ editions?.addEventListener('click', (event) => {
   showProject(route);
 });
 window.addEventListener('popstate', (event) => {
-  if (!key || target === 'career') return;
+  if (!key || !target.startsWith('newspaper')) return;
   const route = event.state?.route ?? target;
   if (!route.startsWith('newspaper') || !PROJECTS.has(route) || route === active) return;
   active = route;

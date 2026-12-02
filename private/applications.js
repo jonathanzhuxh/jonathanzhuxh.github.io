@@ -1,5 +1,4 @@
 const RAW = 'https://raw.githubusercontent.com/jonathanzhuxh/';
-const CAREER = RAW + 'jonathanzhuxh.github.io/main/_career-studio/';
 const NEWSPAPER = RAW + 'App_Newspaper/main/';
 const HISTORY = RAW + 'App_Private_History/main/';
 const EDITIONS = new Map([
@@ -54,47 +53,6 @@ async function newspaper(route, signal) {
   return { frame: createFrame(doc, 'Newspaper', 'allow-popups allow-popups-to-escape-sandbox'), urls: [] };
 }
 
-function careerAsset(path) {
-  const url = new URL(path, CAREER);
-  if (!url.href.startsWith(CAREER) || url.search || url.hash) throw new Error('Unsupported Career Studio asset');
-  return url.href;
-}
-
-async function career(signal) {
-  const source = await read(CAREER + 'index.html', signal);
-  const original = new DOMParser().parseFromString(source, 'text/html');
-  const scriptUrls = Array.from(original.querySelectorAll('script[src]'), script => careerAsset(script.getAttribute('src')));
-  const doc = parse(source, "default-src 'none'; script-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; form-action 'none'; base-uri 'none'");
-  const styleLinks = Array.from(doc.querySelectorAll('link[rel="stylesheet"]'))
-    .filter(link => !link.getAttribute('href').startsWith('https://fonts.googleapis.com/'));
-  const [sheets, scripts] = await Promise.all([
-    Promise.all(styleLinks.map(link => read(careerAsset(link.getAttribute('href')), signal))),
-    Promise.all(scriptUrls.map(url => read(url, signal))),
-  ]);
-  for (const [index, link] of styleLinks.entries()) {
-    const style = doc.createElement('style');
-    style.textContent = sheets[index];
-    link.replaceWith(style);
-  }
-
-  const urls = scripts.map((script) => URL.createObjectURL(new Blob([script], { type: 'text/javascript' })));
-  for (const url of urls) {
-    const script = doc.createElement('script');
-    script.src = url;
-    script.defer = true;
-    doc.head.append(script);
-  }
-
-  const embeddedHeader = doc.body.querySelector(':scope > header');
-  if (embeddedHeader) {
-    embeddedHeader.hidden = true;
-    embeddedHeader.style.setProperty('display', 'none', 'important');
-  }
-  const frame = createFrame(doc, 'Career Studio', 'allow-same-origin allow-scripts allow-downloads allow-modals allow-popups allow-popups-to-escape-sandbox');
-  frame.allow = 'clipboard-write';
-  return { frame, urls };
-}
-
 function historyAsset(path) {
   const url = new URL(path, HISTORY);
   if (!url.href.startsWith(HISTORY) || url.search || url.hash) throw new Error('Unsupported Private History asset');
@@ -130,7 +88,6 @@ async function privateHistory(signal) {
 }
 
 export async function loadApplication(route, signal) {
-  if (route === 'career') return career(signal);
   if (route === 'history') return privateHistory(signal);
   if (EDITIONS.has(route)) return newspaper(route, signal);
   throw new Error('Unknown application');
