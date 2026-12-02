@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "password": {
+    "salt": "SkWTd_hNPdRtgU9vE8g6iA",
+    "box": {
+      "iv": "_d4E7gvWneHbS7vm",
+      "ciphertext": "H2YVaKsVnUD6urhZsrWsMZavIcwMGCK_G3AkCFwlSilX4lJIVAL0_0p-PFa2sgAd"
+    }
+  },
+  "content": {
+    "iv": "MWGnTxSmD8JusnM7",
+    "ciphertext": "mEBwJ3ZAq8-nmjVdpPr8Uxnx8KZnzDcAnc-RV0BGY8sGYukjcSMFAG-ibyXuvqelQ44Si-jMLH3fMnkqN8hjlbfZ9fMPLJ3Irn21f3UQQDmjCnroEaL2E2mR1hDFTZ4cBPZf3YGbMowvAb8sUkPKyUAUQWpmZZQWRRO8ExKrmQPiUGgd92LTxa0ZACoqt7lZSyD3reWy4VMI2AA5nSOnPV-r1VSmIptyzQRjn0ESkqNjWsJsxRZ1TNL0o36Z1hK7Y1jcuaQn3nBGyx9xYS2C-jJUcIqN6DgKH9SxNgwz8a9iCMIdHw"
+  },
+  "passkey": {
+    "id": "qYrkzyHeTqwv8DWZTJ2ziQ",
+    "salt": "e8sFhcO59DY_7k0EyMkjvu1Cq1uC1uqSzy4CIfzUdCA",
+    "box": {
+      "iv": "BeMTlHYSEIaQVECp",
+      "ciphertext": "YnBOdikgkibVxP5hTNUY6956-UO579LioNPfDKvo-kdog2zO5YgwkW2ptIkq9ghd"
+    }
+  }
+}
