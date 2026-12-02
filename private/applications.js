@@ -49,7 +49,7 @@ async function newspaper(route, signal) {
       anchor.removeAttribute('href');
     }
   }
-  for (const control of doc.querySelectorAll('.edition-tab, .edition-brand')) control.remove();
+  for (const control of doc.querySelectorAll('.edition-bar, .edition-tab, .edition-brand')) control.remove();
   return { frame: createFrame(doc, 'Newspaper', 'allow-popups allow-popups-to-escape-sandbox'), urls: [] };
 }
 
