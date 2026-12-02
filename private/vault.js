@@ -112,6 +112,11 @@ export async function addPasskey(vault, rawKey, id, salt, output) {
   return { ...vault, passkey: { id, salt: encode(salt), box } };
 }
 
+export function removePasskey(vault) {
+  const { passkey, ...passwordVault } = vault;
+  return passwordVault;
+}
+
 export async function unlockPasskey(vault, output) {
   return unlockContent(vault, await open(await importKey(output), vault.passkey.box, 'passkey'));
 }

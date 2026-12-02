@@ -1,6 +1,6 @@
 import {
   addPasskey, createVault, decode, encode, MAX_VAULT_LENGTH, MIN_PASSWORD_LENGTH,
-  parseVault, random, unlockPasskey, unlockPassword,
+  parseVault, random, removePasskey, unlockPasskey, unlockPassword,
 } from './vault.js';
 
 const EXAMPLE_APPS = [
@@ -61,6 +61,7 @@ function render() {
   el('password-hint').hidden = !setup;
   el('passkey-unlock').hidden = setup || !canUsePasskey || !vault?.passkey;
   el('enroll').hidden = !canUsePasskey || Boolean(vault?.passkey);
+  el('remove-passkey').hidden = !vault?.passkey;
   el('enroll').textContent = pendingPasskey ? '完成通行密钥设置' : '设置通行密钥';
   el('submit').textContent = setup ? '创建并解锁' : '解锁';
   el('publish-note').hidden = archiveFingerprint(publishedVault) === archiveFingerprint(vault);
@@ -140,7 +141,7 @@ function showUnlocked(opened, started) {
 async function run(callback, fallback) {
   if (busy) return;
   busy = true;
-  const controlIds = ['submit', 'passkey-unlock', 'enroll', 'start-setup', 'import-file'];
+  const controlIds = ['submit', 'passkey-unlock', 'enroll', 'remove-passkey', 'start-setup', 'import-file'];
   for (const id of controlIds) el(id).disabled = true;
   status();
   const started = generation;
@@ -251,6 +252,16 @@ el('enroll').addEventListener('click', () => {
       output.fill(0);
     }
   }, '此设备或浏览器未完成通行密钥设置。你仍可使用密码解锁。');
+});
+
+el('remove-passkey').addEventListener('click', () => {
+  if (!session || busy || !vault?.passkey) return;
+  if (!window.confirm('移除这份档案的通行密钥？你仍可使用现有的用户名和密码。')) return;
+  vault = removePasskey(vault);
+  pendingPasskey = null;
+  const saved = saveLocal();
+  render();
+  status(saved ? '已移除通行密钥。你可以重新设置。' : '已移除通行密钥，请下载新版加密档案以保存。');
 });
 
 el('passkey-unlock').addEventListener('click', () => {
