@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/home.css?v=1">
   <link rel="stylesheet" href="./style.css?v=4">
-  <script type="module" src="./app.js?v=12"></script>
+  <script type="module" src="./app.js?v=13"></script>
 </head>
 <body>
   <main class="outer">
@@ -90,6 +90,14 @@
           <h3 class="proj-title">加密档案</h3>
           <button id="download" class="private-button" type="button">下载加密档案</button>
           <p id="publish-note" class="muted vault-notice" hidden>要同步更改，请下载新版 <code>vault.json</code>，再上传到仓库的 <code>private/</code> 目录。<a href="https://github.com/jonathanzhuxh/jonathanzhuxh.github.io/upload/main/private" target="_blank" rel="noopener noreferrer">前往 GitHub 上传</a></p>
+        </section>
+        <section class="settings-panel">
+          <h3 class="proj-title">应用加密密钥</h3>
+          <p class="muted">为 Private History 与 Newspaper 生成发布用密钥配置（只含公钥与被保护的私钥）。每个应用只需生成一次；之后任何设备登录即可解密。</p>
+          <div class="actions">
+            <button class="private-button" type="button" data-app-key="private-history">Private History 密钥</button>
+            <button class="private-button" type="button" data-app-key="newspaper">Newspaper 密钥</button>
+          </div>
         </section>
       </div>
     </section>
