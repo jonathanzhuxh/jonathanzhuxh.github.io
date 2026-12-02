@@ -22,6 +22,8 @@ button.secondary { color: #17243b; background: #fff; border-color: #8e9bb0; }
 button:disabled { opacity: .55; cursor: wait; }
 ul { padding-left: 1.25rem; }
 li + li { margin-top: .55rem; }
+#passkey-settings { border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; margin-top: 1.5rem; }
+#passkey-settings .actions { margin-top: .75rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1.4rem; }
 .file { display: grid; gap: .35rem; margin-top: 1.5rem; font-size: .875rem; color: #43536a; }
 .file input { max-width: 100%; }

@@ -62,6 +62,9 @@ function render() {
   el('passkey-unlock').hidden = setup || !canUsePasskey || !vault?.passkey;
   el('enroll').hidden = !canUsePasskey || Boolean(vault?.passkey);
   el('remove-passkey').hidden = !vault?.passkey;
+  el('passkey-state').textContent = vault?.passkey
+    ? '当前加密档案已设置通行密钥。'
+    : '当前加密档案未设置通行密钥。';
   el('enroll').textContent = pendingPasskey ? '完成通行密钥设置' : '设置通行密钥';
   el('submit').textContent = setup ? '创建并解锁' : '解锁';
   el('publish-note').hidden = archiveFingerprint(publishedVault) === archiveFingerprint(vault);
@@ -132,10 +135,10 @@ function showUnlocked(opened, started) {
   }
   session = opened;
   setup = false;
-  form.reset();
   renderContents();
   status();
   render();
+  form.reset();
 }
 
 async function run(callback, fallback) {
@@ -167,25 +170,28 @@ form.addEventListener('submit', (event) => {
   const creating = setup;
   const name = username.value.normalize('NFC').trim();
   const secret = password.value;
-  password.value = '';
   run(async (started) => {
-    if (creating) {
-      const generated = await createVault(name, secret, { name, apps: EXAMPLE_APPS, articles: [] });
-      const opened = await unlockPassword(generated, name, secret);
-      if (started !== generation) {
-        opened.rawKey.fill(0);
+    try {
+      if (creating) {
+        const generated = await createVault(name, secret, { name, apps: EXAMPLE_APPS, articles: [] });
+        const opened = await unlockPassword(generated, name, secret);
+        if (started !== generation) {
+          opened.rawKey.fill(0);
+          return;
+        }
+        vault = generated;
+        const saved = saveLocal();
+        showUnlocked(opened, started);
+        status(saved ? '档案已加密并保存在此浏览器。' : '请下载加密档案以保留本次设置。');
         return;
       }
-      vault = generated;
-      const saved = saveLocal();
+      if (!vault) return;
+      const opened = await unlockPassword(vault, name, secret);
+      if (started === generation) saveLocal();
       showUnlocked(opened, started);
-      status(saved ? '档案已加密并保存在此浏览器。' : '请下载加密档案以保留本次设置。');
-      return;
+    } finally {
+      password.value = '';
     }
-    if (!vault) return;
-    const opened = await unlockPassword(vault, name, secret);
-    if (started === generation) saveLocal();
-    showUnlocked(opened, started);
   }, creating ? '创建失败。请确认用户名至少 2 个字符，密码至少 12 个字符。' : '无法解锁。请检查用户名、密码和所选档案。');
 });
 
