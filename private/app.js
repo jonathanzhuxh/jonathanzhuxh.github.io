@@ -1,6 +1,6 @@
 import { addPasskey, changePassword, decode, encode, random, removePasskey, unlockWithContentKey } from './vault.js?v=4';
 import { takeUnlock } from './handoff.js?v=1';
-import { accessPath, continueTo, PROJECTS, safeRoute } from './routes.js?v=1';
+import { accessPath, PROJECTS, safeRoute } from './routes.js?v=2';
 import { clearSession, readSession, saveSession } from './session.js?v=1';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
 
@@ -52,7 +52,15 @@ function render() {
   const unlocked = Boolean(session);
   const route = activeRoute();
   el('private-nav').hidden = !unlocked;
-  el('dashboard').hidden = !unlocked || Boolean(route);
+  const projectRoute = PROJECTS.has(route);
+  el('dashboard').hidden = !unlocked || Boolean(route && !projectRoute);
+  const legacyEntry = el('legacy-project-entry');
+  legacyEntry.hidden = !unlocked || !projectRoute;
+  if (projectRoute) {
+    const link = el('legacy-project-link');
+    link.href = PROJECTS.get(route);
+    link.textContent = route === 'career' ? '打开 Career Studio' : '打开 Newspaper';
+  }
   el('settings').hidden = !unlocked || route !== 'settings';
   el('archive').hidden = !unlocked || route !== 'history';
   el('enroll').hidden = !canUsePasskey || Boolean(vault?.passkey);
@@ -65,7 +73,6 @@ function render() {
   el('account-name').value = session?.contents.name ?? '';
   el('home-nav').hidden = !route;
   setCurrent(el('settings-nav'), route === 'settings');
-  if (unlocked && PROJECTS.has(route)) continueTo(route);
 }
 
 function renderContents() {

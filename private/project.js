@@ -1,6 +1,6 @@
 import { loadApplication } from './applications.js?v=3';
 import { takeUnlock } from './handoff.js?v=1';
-import { accessPath, PROJECTS } from './routes.js?v=1';
+import { accessPath, PROJECTS } from './routes.js?v=2';
 import { clearSession, readSession, saveSession } from './session.js?v=1';
 import { verifyContentKey } from './vault.js?v=4';
 import { readLocalVault, readPublishedVault } from './vault-store.js?v=1';

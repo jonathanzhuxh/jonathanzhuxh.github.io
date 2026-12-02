@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/home.css?v=1">
   <link rel="stylesheet" href="./style.css?v=4">
-  <script type="module" src="./app.js?v=6"></script>
+  <script type="module" src="./app.js?v=7"></script>
 </head>
 <body>
   <main class="outer">
@@ -38,6 +38,7 @@
         <h2 class="group-label">私人主页</h2>
         <div class="group-rule" aria-hidden="true"></div>
       </div>
+      <p id="legacy-project-entry" class="muted feedback" hidden><a id="legacy-project-link"></a></p>
       <div class="grid">
         <a class="proj-card" href="/App_Newspaper/" data-project="newspaper">
           <div class="proj-body">
@@ -46,7 +47,7 @@
           </div>
           <div class="proj-footer"><span class="proj-fullname">打开私人报纸</span><span class="proj-arrow" aria-hidden="true">→</span></div>
         </a>
-        <a class="proj-card blue" href="/App_Career_Studio/" data-project="career">
+        <a class="proj-card blue" href="/App_Career_Studio/?entry=3" data-project="career">
           <div class="proj-body">
             <h3 class="proj-title">Career Studio</h3>
             <p class="proj-desc">整理职业经历、简历和求职准备。</p>
