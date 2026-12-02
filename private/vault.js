@@ -102,6 +102,19 @@ async function unlockContent(vault, rawKey) {
   }
 }
 
+export async function verifyContentKey(vault, rawKey) {
+  try {
+    await open(await importKey(rawKey), vault.content, 'content');
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function unlockWithContentKey(vault, rawKey) {
+  return unlockContent(vault, rawKey);
+}
+
 export async function unlockPassword(vault, username, password) {
   const key = await passwordKey(username, password, decode(vault.password.salt));
   return unlockContent(vault, await open(key, vault.password.box, 'password'));
