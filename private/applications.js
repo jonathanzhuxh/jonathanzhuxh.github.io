@@ -1,15 +1,11 @@
 const RAW = 'https://raw.githubusercontent.com/jonathanzhuxh/';
-const CAREER = RAW + 'App_Career_Studio/fea14b661b8a2434b39ff24b546f5c31429f9198/';
+const CAREER = RAW + 'App_Career_Studio/main/';
 const NEWSPAPER = RAW + 'App_Newspaper/main/';
 const EDITIONS = new Map([
   ['newspaper', 'index.html'],
   ['newspaper-morning', 'morning.html'],
   ['newspaper-evening', 'evening.html'],
 ]);
-const CAREER_SCRIPTS = [
-  'data/career/defaults.js', 'data/career/history.js', 'templates/cv.js',
-  'src/compatibility.js', 'src/i18n.js', 'src/docx.js', 'src/prompts.js', 'src/app.js',
-];
 
 async function read(url, signal) {
   const response = await fetch(url, { credentials: 'omit', cache: 'no-store', signal });
@@ -57,17 +53,28 @@ async function newspaper(route, signal) {
   return { frame: createFrame(doc, 'Newspaper', 'allow-popups allow-popups-to-escape-sandbox'), urls: [] };
 }
 
+function careerAsset(path) {
+  const url = new URL(path, CAREER);
+  if (!url.href.startsWith(CAREER) || url.search || url.hash) throw new Error('Unsupported Career Studio asset');
+  return url.href;
+}
+
 async function career(signal) {
-  const [source, css, ...scripts] = await Promise.all(
-    ['index.html', 'assets/styles.css', ...CAREER_SCRIPTS].map((path) => read(CAREER + path, signal)),
-  );
+  const source = await read(CAREER + 'index.html', signal);
+  const original = new DOMParser().parseFromString(source, 'text/html');
+  const scriptUrls = Array.from(original.querySelectorAll('script[src]'), script => careerAsset(script.getAttribute('src')));
   const doc = parse(source, "default-src 'none'; script-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; form-action 'none'; base-uri 'none'");
-  for (const link of doc.querySelectorAll('link[rel="stylesheet"]')) {
-    if (!link.getAttribute('href').startsWith('https://fonts.googleapis.com/')) link.remove();
+  const styleLinks = Array.from(doc.querySelectorAll('link[rel="stylesheet"]'))
+    .filter(link => !link.getAttribute('href').startsWith('https://fonts.googleapis.com/'));
+  const [sheets, scripts] = await Promise.all([
+    Promise.all(styleLinks.map(link => read(careerAsset(link.getAttribute('href')), signal))),
+    Promise.all(scriptUrls.map(url => read(url, signal))),
+  ]);
+  for (const [index, link] of styleLinks.entries()) {
+    const style = doc.createElement('style');
+    style.textContent = sheets[index];
+    link.replaceWith(style);
   }
-  const style = doc.createElement('style');
-  style.textContent = css;
-  doc.head.append(style);
 
   const urls = scripts.map((script) => URL.createObjectURL(new Blob([script], { type: 'text/javascript' })));
   for (const url of urls) {

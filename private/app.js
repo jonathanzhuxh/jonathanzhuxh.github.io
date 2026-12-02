@@ -1,10 +1,10 @@
 import {
   addPasskey, changePassword, createVault, decode, encode, MAX_VAULT_LENGTH, MIN_PASSWORD_LENGTH,
-  parseVault, random, removePasskey, unlockPasskey, unlockPassword,
-} from './vault.js?v=3';
-import { loadApplication } from './applications.js?v=1';
+  parseVault, random, removePasskey, unlockPasskey, unlockPassword, unlockWithContentKey,
+} from './vault.js?v=4';
+import { goWithUnlock, PROJECTS, takeUnlock } from './handoff.js?v=1';
 
-const ROUTES = new Set(['settings', 'history', 'career', 'newspaper', 'newspaper-morning', 'newspaper-evening']);
+const ROUTES = new Set(['settings', 'history', ...PROJECTS.keys()]);
 const LOCAL_KEY = 'jonathan-private-vault-v1';
 const el = (id) => document.getElementById(id);
 const form = el('credentials');
@@ -22,9 +22,7 @@ let setup = false;
 let ready = false;
 let busy = false;
 let generation = 0;
-let readerRoute = null;
-let readerController = null;
-let readerUrls = [];
+let openingProject = false;
 
 function status(message = '', error = false) {
   const feedback = el('status');
@@ -66,38 +64,15 @@ function setCurrent(link, current) {
   else link.removeAttribute('aria-current');
 }
 
-function closeReader() {
-  readerController?.abort();
-  readerController = null;
-  readerRoute = null;
-  el('application').replaceChildren();
-  for (const url of readerUrls) URL.revokeObjectURL(url);
-  readerUrls = [];
-}
-
-async function openReader(route) {
-  if (readerRoute === route) return;
-  closeReader();
-  const controller = new AbortController();
-  readerController = controller;
-  readerRoute = route;
-  el('reader-title').textContent = route === 'career' ? 'Career Studio' : 'Newspaper';
-  el('editions').hidden = route === 'career';
-  for (const link of el('editions').querySelectorAll('a')) setCurrent(link, link.dataset.edition === route);
-  el('reader-state').textContent = '正在从 GitHub 读取。';
+async function openProject(route, replace = false) {
+  if (!session || openingProject || !PROJECTS.has(route)) return;
+  openingProject = true;
   try {
-    const { frame, urls } = await loadApplication(route, controller.signal);
-    if (controller.signal.aborted || !session) {
-      for (const url of urls) URL.revokeObjectURL(url);
-      return;
-    }
-    readerUrls = urls;
-    el('application').replaceChildren(frame);
-    el('reader-state').textContent = '';
+    await goWithUnlock(route, session.rawKey, replace);
   } catch {
-    if (controller.signal.aborted) return;
-    readerRoute = null;
-    el('reader-state').textContent = '目前无法读取应用，请刷新后重新解锁，或返回私人主页再试。';
+    status('无法继续到项目页面。请允许网站保存会话，或返回私人主页后重试。', true);
+  } finally {
+    openingProject = false;
   }
 }
 
@@ -114,7 +89,6 @@ function renderSyncNotice() {
 function render() {
   const unlocked = Boolean(session);
   const route = activeRoute();
-  const reading = unlocked && (route === 'career' || route.startsWith('newspaper'));
   el('heading').textContent = setup ? '设置私人领域' : '解锁私人领域';
   el('sign-in').hidden = unlocked;
   el('locked-route').hidden = setup || !route;
@@ -124,7 +98,6 @@ function render() {
   el('dashboard').hidden = !unlocked || Boolean(route);
   el('settings').hidden = !unlocked || route !== 'settings';
   el('archive').hidden = !unlocked || route !== 'history';
-  el('reader').hidden = !reading;
   el('password-hint').hidden = !setup;
   el('passkey-unlock').hidden = setup || !canUsePasskey || !vault?.passkey;
   el('enroll').hidden = !canUsePasskey || Boolean(vault?.passkey);
@@ -136,13 +109,12 @@ function render() {
   el('submit').textContent = setup ? '创建并解锁' : '解锁';
   renderSyncNotice();
   el('account-name').value = session?.contents.name ?? '';
-  setCurrent(el('home-nav'), !route);
+  el('home-nav').hidden = !route;
   setCurrent(el('settings-nav'), route === 'settings');
   if (setup) password.minLength = MIN_PASSWORD_LENGTH;
   else password.removeAttribute('minlength');
   password.autocomplete = setup ? 'new-password' : 'current-password';
-  if (reading) openReader(route);
-  else if (readerController) closeReader();
+  if (unlocked && PROJECTS.has(route)) openProject(route, true);
 }
 
 function renderContents() {
@@ -171,7 +143,6 @@ function lock() {
   pendingPasskey = null;
   form.reset();
   passwordForm.reset();
-  closeReader();
   el('archive-items').replaceChildren();
   el('article-title').textContent = '';
   el('article-body').textContent = '';
@@ -394,6 +365,13 @@ window.addEventListener('hashchange', () => {
   render();
 });
 
+el('dashboard').addEventListener('click', (event) => {
+  const link = event.target.closest('a[data-project]');
+  if (!link || !session || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  openProject(link.dataset.project);
+});
+
 el('lock').addEventListener('click', lock);
 window.addEventListener('pagehide', lock);
 
@@ -434,6 +412,7 @@ async function checkPublication() {
 }
 
 async function init() {
+  const handoff = await takeUnlock('home');
   try {
     publishedVault = await readPublishedVault();
     ready = true;
@@ -443,6 +422,15 @@ async function init() {
   }
   vaultBase = archiveFingerprint(publishedVault);
   vault = readLocal() ?? publishedVault;
+  if (handoff && vault) {
+    try {
+      showUnlocked(await unlockWithContentKey(vault, handoff), generation);
+      return;
+    } catch {
+      status('请再次解锁私人领域。', true);
+    }
+  }
+  handoff?.fill(0);
   render();
 }
 

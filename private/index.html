@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://raw.githubusercontent.com; frame-src 'self' about:; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
   <title>私人领域 · Jonathan ZHU</title>
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/home.css?v=1">
-  <link rel="stylesheet" href="./style.css?v=3">
-  <script type="module" src="./app.js?v=4"></script>
+  <link rel="stylesheet" href="./style.css?v=4">
+  <script type="module" src="./app.js?v=5"></script>
 </head>
 <body>
   <main class="outer">
@@ -23,13 +23,12 @@
         <h1 class="identity-name">Jonathan <em>ZHU</em></h1>
         <div class="identity-title">私人领域</div>
       </div>
+      <nav id="private-nav" class="private-nav private-header-nav" aria-label="私人领域" hidden>
+        <a href="#" id="home-nav">私人主页</a>
+        <a href="#settings" id="settings-nav">档案管理</a>
+        <button id="lock" class="text-button" type="button">锁定</button>
+      </nav>
     </header>
-
-    <nav id="private-nav" class="private-nav" aria-label="私人领域" hidden>
-      <a href="#" id="home-nav">私人主页</a>
-      <a href="#settings" id="settings-nav">档案管理</a>
-      <button id="lock" class="text-button" type="button">锁定</button>
-    </nav>
 
     <p id="status" class="feedback" role="status" hidden></p>
     <noscript>请启用 JavaScript，以便在此浏览器解密档案。</noscript>
@@ -56,14 +55,14 @@
         <div class="group-rule" aria-hidden="true"></div>
       </div>
       <div class="grid">
-        <a class="proj-card" href="#newspaper">
+        <a class="proj-card" href="/App_Newspaper/" data-project="newspaper">
           <div class="proj-body">
             <h3 class="proj-title">Newspaper</h3>
             <p class="proj-desc">阅读我的早报和晚报。</p>
           </div>
           <div class="proj-footer"><span class="proj-fullname">打开私人报纸</span><span class="proj-arrow" aria-hidden="true">→</span></div>
         </a>
-        <a class="proj-card blue" href="#career">
+        <a class="proj-card blue" href="/App_Career_Studio/" data-project="career">
           <div class="proj-body">
             <h3 class="proj-title">Career Studio</h3>
             <p class="proj-desc">整理职业经历、简历和求职准备。</p>
@@ -125,20 +124,6 @@
         <h3 id="article-title" class="proj-title"></h3>
         <p id="article-body"></p>
       </article>
-    </section>
-
-    <section id="reader" class="section-group" hidden>
-      <div class="group-header">
-        <h2 id="reader-title" class="group-label"></h2>
-        <div class="group-rule" aria-hidden="true"></div>
-      </div>
-      <nav id="editions" class="private-nav edition-nav" aria-label="报纸期次" hidden>
-        <a href="#newspaper" data-edition="newspaper">最新一期</a>
-        <a href="#newspaper-morning" data-edition="newspaper-morning">早报</a>
-        <a href="#newspaper-evening" data-edition="newspaper-evening">晚报</a>
-      </nav>
-      <p id="reader-state" class="muted" role="status"></p>
-      <div id="application"></div>
     </section>
 
     <footer class="site-footer"><a class="private-space-link" href="../">返回公开主页</a></footer>
