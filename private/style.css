@@ -12,11 +12,7 @@
   .profile-header { flex-wrap: wrap; }
   .private-header-nav { flex-basis: 100%; }
 }
-.private-grid-single { grid-template-columns: 1fr; }
-.private-grid-pair { grid-template-columns: 1fr; }
-@media (min-width: 700px) {
-  .private-grid-pair { grid-template-columns: repeat(2, 1fr); }
-}
+.private-card-grid .proj-card { min-height: 188px; }
 .section-group.projects .group-label { color: var(--green); }
 @media (min-width: 760px) {
   .settings-grid { grid-template-columns: repeat(2, 1fr); }
@@ -27,7 +23,7 @@
 form label, .file { display: grid; gap: .3rem; color: var(--body); font-size: .875rem; font-weight: 600; }
 form label + label { margin-top: .8rem; }
 input { font: inherit; max-width: 100%; }
-input:not([type="file"]) { width: 100%; min-height: 44px; padding: .45rem .7rem; color: var(--heading); border: 1px solid var(--border-strong); border-radius: 7px; background: var(--card); font-weight: 400; }
+input:not([type="file"]):not([type="hidden"]) { width: 100%; min-height: 44px; padding: .45rem .7rem; color: var(--heading); border: 1px solid var(--border-strong); border-radius: 7px; background: var(--card); font-weight: 400; }
 input[readonly] { background: var(--card-hi); }
 .file { margin-top: 1.25rem; }
 .private-button { min-height: 44px; padding: .5rem .85rem; border: 1px solid var(--border-strong); border-radius: 8px; color: var(--accent); background: var(--card); font: 600 .875rem/1.3 var(--font-sans); cursor: pointer; }
@@ -35,6 +31,8 @@ input[readonly] { background: var(--card-hi); }
 .private-button:disabled { opacity: .6; cursor: wait; }
 .private-button:focus-visible, input:focus-visible, .private-nav a:focus-visible, .text-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .actions { margin-top: .9rem; }
+.key-actions { display: flex; flex-direction: column; align-items: stretch; gap: .6rem; margin-top: 1rem; }
+.key-actions .private-button { width: 100%; text-align: left; }
 .feedback, .muted { color: var(--muted); font-size: .875rem; }
 .feedback { margin: 0 0 1rem; }
 .feedback[data-error] { color: #b42318; }

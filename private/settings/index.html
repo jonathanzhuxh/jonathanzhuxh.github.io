@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/home.css?v=1">
-  <link rel="stylesheet" href="/private/style.css?v=6">
+  <link rel="stylesheet" href="/private/style.css?v=7">
   <script type="module" src="/private/settings.js?v=2"></script>
 </head>
 <body>
@@ -39,15 +39,25 @@
       </div>
       <div class="grid settings-grid">
         <section class="settings-panel">
-          <h3 class="proj-title">账号与密码</h3>
+          <h3 class="proj-title">密码修改</h3>
           <form id="change-password" method="post" autocomplete="on">
-            <label>用户名 <input id="account-name" name="username" autocomplete="username" readonly></label>
+            <input id="account-name" name="username" autocomplete="username" type="hidden">
             <label>当前密码 <input id="current-password" name="current-password" type="password" autocomplete="current-password" required maxlength="128"></label>
             <label>新密码 <input id="new-password" name="new-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
             <label>再次输入新密码 <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
             <p class="muted">新密码至少 12 个字符。</p>
             <button id="save-password" class="private-button primary" type="submit">更改密码</button>
           </form>
+        </section>
+        <section class="settings-panel">
+          <h3 class="proj-title">应用加密密钥</h3>
+          <p class="muted">为各私人应用生成发布用密钥配置（只含公钥与被保护的私钥）。每个应用只需生成一次；重新生成后需重新同步对应密文。</p>
+          <div class="key-actions">
+            <button class="private-button" type="button" data-app-key="newspaper">Newspaper 密钥</button>
+            <button class="private-button" type="button" data-app-key="career-studio">Career Studio 密钥</button>
+            <button class="private-button" type="button" data-app-key="private-history">Private History 密钥</button>
+            <button class="private-button" type="button" data-app-key="project-eps">Project EPS 密钥</button>
+          </div>
         </section>
         <section class="settings-panel">
           <h3 class="proj-title">通行密钥</h3>
@@ -62,16 +72,6 @@
           <p class="muted">更改密码或增删通行密钥后，下载新版 <code>vault.json</code> 并上传到仓库，以同步至所有设备。</p>
           <button id="download" class="private-button" type="button">下载加密档案</button>
           <p id="publish-note" class="muted vault-notice" hidden>有未上传的更改，请下载新版 <code>vault.json</code> 并上传到仓库的 <code>private/</code> 目录。<a href="https://github.com/jonathanzhuxh/jonathanzhuxh.github.io/upload/main/private" target="_blank" rel="noopener noreferrer">前往 GitHub 上传</a></p>
-        </section>
-        <section class="settings-panel">
-          <h3 class="proj-title">应用加密密钥</h3>
-          <p class="muted">为各私人应用生成发布用密钥配置（只含公钥与被保护的私钥）。每个应用只需生成一次；重新生成后需重新同步对应密文。</p>
-          <div class="actions">
-            <button class="private-button" type="button" data-app-key="career-studio">Career Studio 密钥</button>
-            <button class="private-button" type="button" data-app-key="private-history">Private History 密钥</button>
-            <button class="private-button" type="button" data-app-key="newspaper">Newspaper 密钥</button>
-            <button class="private-button" type="button" data-app-key="project-eps">Project EPS 密钥</button>
-          </div>
         </section>
       </div>
     </section>
