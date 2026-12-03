@@ -12,9 +12,12 @@
   .profile-header { flex-wrap: wrap; }
   .private-header-nav { flex-basis: 100%; }
 }
-@media (min-width: 1000px) {
-  .private-grid { grid-template-columns: repeat(4, 1fr); }
+.private-grid-single { grid-template-columns: 1fr; }
+.private-grid-pair { grid-template-columns: 1fr; }
+@media (min-width: 700px) {
+  .private-grid-pair { grid-template-columns: repeat(2, 1fr); }
 }
+.section-group.projects .group-label { color: var(--green); }
 @media (min-width: 760px) {
   .settings-grid { grid-template-columns: repeat(2, 1fr); }
 }

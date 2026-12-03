@@ -1,5 +1,5 @@
 import { unlockWithContentKey } from './vault.js?v=4';
-import { accessPath, PROJECTS, safeRoute } from './routes.js?v=9';
+import { accessPath, PROJECTS, safeRoute } from './routes.js?v=10';
 import { clearSession, readSession } from './session.js?v=1';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
 

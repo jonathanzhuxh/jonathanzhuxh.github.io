@@ -5,9 +5,9 @@
 ## 结构
 
 - `/`：公开主页与简历。
-- `/private/`：私人领域入口，包含四个卡片：**档案管理**、**Newspaper**、**Career Studio**、**Private History**。
+- `/private/`：私人领域入口，分为三行：**Profile**、**Personal Facility**（Newspaper、Career Studio）、**Private Project**（Private History、Project EPS）。
 - `/private/login/`、`/private/recovery/`：密码与 Passkey（WebAuthn PRF）登录及档案恢复。
-- `/private/settings/`：独立档案管理页，用于修改密码、管理通行密钥、导出 `vault.json` 与生成各应用公钥配置。
+- `/private/settings/`：独立 Profile 页面，用于修改密码、管理通行密钥、导出 `vault.json` 与生成各应用公钥配置。
 
 ## 安全与加密模型
 
