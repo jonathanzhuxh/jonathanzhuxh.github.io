@@ -23,6 +23,9 @@ function hasLocalChanges() {
 
 function render() {
   const unlocked = Boolean(session);
+  el('space-loading').hidden = unlocked;
+  el('space-header').hidden = !unlocked;
+  el('space-footer').hidden = !unlocked;
   el('private-nav').hidden = !unlocked;
   el('dashboard').hidden = !unlocked;
   el('pending-changes').hidden = !unlocked || !hasLocalChanges();
