@@ -12,12 +12,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/home.css?v=1">
-  <link rel="stylesheet" href="./style.css?v=7">
-  <script type="module" src="./app.js?v=15"></script>
+  <link rel="stylesheet" href="./style.css?v=8">
+  <script type="module" src="./app.js?v=16"></script>
 </head>
 <body>
   <main class="outer">
-    <header class="profile-header">
+    <p id="space-loading" class="private-loading" role="status">加载中</p>
+    <noscript>请启用 JavaScript，再前往<a href="/private/login/">私人登录</a>。</noscript>
+    <header id="space-header" class="profile-header" hidden>
       <img src="../assets/avatar.webp" alt="Jonathan Zhu" class="avatar" width="76" height="76">
       <div class="profile-meta">
         <h1 class="identity-name">Jonathan <em>ZHU</em></h1>
@@ -28,8 +30,6 @@
       </nav>
     </header>
 
-    <p id="status" class="feedback" role="status" hidden></p>
-    <noscript>请启用 JavaScript，再前往<a href="/private/login/">私人登录</a>。</noscript>
 
     <div id="dashboard" hidden>
       <section class="section-group">
@@ -92,7 +92,7 @@
       </section>
     </div>
 
-    <footer class="site-footer"><a class="private-space-link" href="../">返回公开主页</a></footer>
+    <footer id="space-footer" class="site-footer" hidden><a class="private-space-link" href="../">返回公开主页</a></footer>
   </main>
 </body>
 </html>
