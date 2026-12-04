@@ -1,0 +1,114 @@
+/* Shared presentation for private project chrome; app content owns its styles. */
+.private-project {
+  --project-font-ui: 'Inter', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
+  --project-font-title: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
+  --project-chrome-bg: #f8fafce8;
+  --project-chrome-surface: #fff;
+  --project-chrome-border: #e2e8f0;
+  --project-chrome-ink: #0f172a;
+  --project-chrome-text: #334155;
+  --project-chrome-muted: #64748b;
+  --project-radius: 8px;
+  --project-touch: 44px;
+}
+[data-theme='dark'] .private-project,
+.private-project[data-theme='dark'] {
+  --project-chrome-bg: #0f172ae8;
+  --project-chrome-surface: #1e293b;
+  --project-chrome-border: #334155;
+  --project-chrome-ink: #f8fafc;
+  --project-chrome-text: #cbd5e1;
+  --project-chrome-muted: #94a3b8;
+  --project-accent: var(--accent, #60a5fa);
+}
+
+.private-project .project-shell-bar {
+  position: sticky;
+  inset-block-start: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 32px;
+  border-block-end: 1px solid var(--project-chrome-border);
+  background: var(--project-chrome-bg);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  font: 500 14px/1.5 var(--project-font-ui);
+}
+.private-project .project-shell-bar .project-shell-identity,
+.private-project .project-shell-bar .project-shell-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.private-project .project-shell-bar .project-shell-tools {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-inline-start: auto;
+}
+.private-project .project-shell-bar .project-shell-title {
+  margin: 0;
+  color: var(--project-chrome-ink);
+  font: 700 18px/1.25 var(--project-font-title);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.private-project .project-shell-bar .project-shell-title b {
+  color: var(--project-accent, #2563eb);
+}
+.private-project .project-shell-bar .project-shell-action,
+.private-project .project-shell-bar .project-shell-tools .project-shell-action {
+  box-sizing: border-box;
+  min-inline-size: var(--project-touch);
+  min-block-size: var(--project-touch);
+  font: 600 14px/1.4 var(--project-font-ui);
+}
+.private-project .project-shell-bar .project-shell-home {
+  inline-size: var(--project-touch);
+  block-size: var(--project-touch);
+  flex: 0 0 var(--project-touch);
+  padding: 0;
+  border: 1px solid var(--project-chrome-border);
+  border-radius: var(--project-radius);
+  background: var(--project-chrome-surface);
+  color: var(--project-accent, #2563eb);
+}
+.private-project .project-shell-bar .project-shell-action:focus-visible {
+  outline: 2px solid var(--project-accent, #2563eb);
+  outline-offset: 2px;
+}
+.private-project .project-shell-bar .project-shell-tools .project-shell-segment {
+  block-size: auto;
+  min-block-size: var(--project-touch);
+}
+.private-project .project-shell-loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  color: var(--project-chrome-muted);
+  font: 500 16px/1.5 var(--project-font-ui);
+  text-align: center;
+  pointer-events: none;
+}
+.private-project .project-shell-bar[hidden],
+.private-project .project-shell-loading[hidden],
+.private-project .project-shell-bar [hidden] {
+  display: none !important;
+}
+@media (max-width: 620px) {
+  .private-project .project-shell-bar {
+    padding: 12px 16px;
+  }
+}
+@media (scripting: none) {
+  .private-project .project-shell-loading { display: none; }
+}
+@media print {
+  .private-project .project-shell-bar,
+  .private-project .project-shell-loading { display: none !important; }
+}
