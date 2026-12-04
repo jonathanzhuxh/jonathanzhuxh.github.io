@@ -25,6 +25,7 @@
 .private-project .project-shell-bar {
   position: sticky;
   inset-block-start: 0;
+  z-index: var(--project-shell-z, 5);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -57,6 +58,18 @@
 }
 .private-project .project-shell-bar .project-shell-title b {
   color: var(--project-accent, #2563eb);
+}
+.private-project .project-shell-bar .project-shell-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 12px;
+  border: 1px solid var(--project-chrome-border);
+  border-radius: var(--project-radius);
+  background: var(--project-chrome-surface);
+  color: var(--project-chrome-text);
+  text-decoration: none;
+  cursor: pointer;
 }
 .private-project .project-shell-bar .project-shell-action,
 .private-project .project-shell-bar .project-shell-tools .project-shell-action {
