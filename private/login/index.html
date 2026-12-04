@@ -10,19 +10,20 @@
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/home.css?v=1">
-  <link rel="stylesheet" href="/private/style.css?v=7">
+  <link rel="stylesheet" href="/private/style.css?v=8">
   <link rel="stylesheet" href="/private/access.css?v=1">
-  <script type="module" src="/private/access.js?v=9"></script>
+  <script type="module" src="/private/access.js?v=10"></script>
 </head>
 <body class="access-page">
   <main class="access-shell">
-    <header class="access-title">
+    <p id="login-loading" class="private-loading" role="status">加载中</p>
+    <noscript>请启用 JavaScript，以便在此浏览器解密档案。</noscript>
+    <header id="login-header" class="access-title" hidden>
       <h1 class="identity-name">Jonathan <em>ZHU</em></h1>
       <p class="identity-title">Private Login</p>
     </header>
-    <section class="auth-panel">
+    <section id="login-panel" class="auth-panel" hidden>
       <p id="access-status" class="feedback" role="status" hidden></p>
-      <noscript>请启用 JavaScript，以便在此浏览器解密档案。</noscript>
       <form id="credentials" method="post" autocomplete="on" hidden>
         <label>用户名 <input id="username" name="username" type="text" autocomplete="username" required minlength="2" maxlength="48"></label>
         <label>密码 <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
@@ -32,7 +33,7 @@
         </div>
       </form>
     </section>
-    <footer class="access-footer">
+    <footer id="login-footer" class="access-footer" hidden>
       <a id="other-access" href="/private/recovery/">档案恢复</a>
       <a href="/">返回公开主页</a>
     </footer>

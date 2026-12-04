@@ -25,6 +25,14 @@ function report(message, error = false) {
   feedback.toggleAttribute('data-error', error);
 }
 
+function showLogin(show) {
+  if (recovery) return;
+  el('login-loading').hidden = show;
+  el('login-header').hidden = !show;
+  el('login-panel').hidden = !show;
+  el('login-footer').hidden = !show;
+}
+
 function configureForm() {
   form.hidden = false;
   passwordInput.autocomplete = setup ? 'new-password' : 'current-password';
@@ -36,6 +44,7 @@ function configureForm() {
 
 async function enter(opened) {
   try {
+    showLogin(false);
     await saveSession(opened.rawKey);
     saveLocalVault(vault, base);
     continueTo(next);
@@ -53,6 +62,7 @@ async function run(action, failure) {
   try {
     await action();
   } catch {
+    showLogin(true);
     report(failure, true);
   } finally {
     busy = false;
@@ -136,6 +146,7 @@ async function init() {
     return;
   }
   if (!vault) {
+    showLogin(true);
     report('当前没有可用档案。请前往档案恢复。', true);
     return;
   }
@@ -152,6 +163,7 @@ async function init() {
   }
   report('');
   configureForm();
+  showLogin(true);
 }
 
 init();
