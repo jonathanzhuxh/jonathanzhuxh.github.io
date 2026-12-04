@@ -1,3 +1,20 @@
+/* Private-only palette: home.css stays unchanged for public pages. */
+.private-theme {
+  --accent: #0f766e;
+  --accent-soft: #f0fdfa;
+  --accent2: #0f766e;
+  --accent2-soft: #f0fdfa;
+  --green: #0f766e;
+  --green-soft: #f0fdfa;
+}
+body.private-theme::before {
+  background: radial-gradient(ellipse, rgba(15, 118, 110, 0.045) 0%, transparent 65%);
+}
+.private-theme .private-button.primary:hover {
+  background: #115e59;
+  border-color: #115e59;
+}
+
 [hidden] { display: none !important; }
 .private-loading { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
 @media (scripting: none) { .private-loading { display: none; } }
