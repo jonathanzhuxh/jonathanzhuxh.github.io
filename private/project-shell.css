@@ -1,5 +1,8 @@
 /* Shared presentation for private project chrome; app content owns its styles. */
 .private-project {
+  --project-accent: #0f766e;
+  --project-accent-hover: #115e59;
+  --project-accent-soft: #f0fdfa;
   --project-font-ui: 'Inter', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
   --project-font-title: 'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
   --project-chrome-bg: #f8fafce8;
@@ -19,7 +22,9 @@
   --project-chrome-ink: #f8fafc;
   --project-chrome-text: #cbd5e1;
   --project-chrome-muted: #94a3b8;
-  --project-accent: var(--accent, #60a5fa);
+  --project-accent: #5eead4;
+  --project-accent-hover: #99f6e4;
+  --project-accent-soft: #134e4a;
 }
 
 .private-project .project-shell-bar {
@@ -57,7 +62,7 @@
   white-space: nowrap;
 }
 .private-project .project-shell-bar .project-shell-title b {
-  color: var(--project-accent, #2563eb);
+  color: var(--project-accent);
 }
 .private-project .project-shell-bar .project-shell-action {
   display: inline-flex;
@@ -86,10 +91,10 @@
   border: 1px solid var(--project-chrome-border);
   border-radius: var(--project-radius);
   background: var(--project-chrome-surface);
-  color: var(--project-accent, #2563eb);
+  color: var(--project-accent);
 }
 .private-project .project-shell-bar .project-shell-action:focus-visible {
-  outline: 2px solid var(--project-accent, #2563eb);
+  outline: 2px solid var(--project-accent);
   outline-offset: 2px;
 }
 .private-project .project-shell-bar .project-shell-tools .project-shell-segment {
