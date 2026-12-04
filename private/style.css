@@ -1,4 +1,7 @@
 [hidden] { display: none !important; }
+.private-loading { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
+@media (scripting: none) { .private-loading { display: none; } }
+#space-header, #dashboard :is(.group-header, .proj-card) { animation: none; opacity: 1; }
 .private-nav, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
 .private-nav { margin: -1rem 0 2rem; }
 .private-nav a, .text-button { color: var(--muted); font: 600 .875rem/1.5 var(--font-sans); }
