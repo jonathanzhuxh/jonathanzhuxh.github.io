@@ -237,6 +237,11 @@
       opacity: 0;
       animation: fadeUp 0.55s ease 0.03s forwards;
     }
+    .profile-header.no-divider {
+      padding-bottom: 0;
+      margin-bottom: 44px;
+      border-bottom: none;
+    }
 
     .avatar {
       width: 76px; height: 76px;
@@ -366,6 +371,10 @@
         gap: 14px;
         padding-bottom: 28px;
         margin-bottom: 32px;
+      }
+      .profile-header.no-divider {
+        padding-bottom: 0;
+        margin-bottom: 36px;
       }
     }
 
