@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <script src="../assets/i18n.js"></script>
+  <script src="../assets/i18n.js?v=2"></script>
   <title>About — Jonathan Zhu</title>
   <meta name="description" content="How did an introverted kid who grew up obsessed with maps end up here? Jonathan Zhu, born in Shanghai in 1989, now living in Singapore." />
   <link rel="canonical" href="https://jonathanzhuxh.github.io/public/about.html" />
@@ -147,12 +147,6 @@
       to   { opacity: 1; transform: translateY(0); }
     }
 
-    @media (max-width: 599px) {
-      .outer { padding: 36px 20px 72px; }
-      .nav { padding: 24px 20px 0; }
-      .lang-toggle { top: 16px; right: 16px; }
-    }
-
     .lang-toggle {
       position: fixed;
       top: 20px; right: 24px;
@@ -178,12 +172,16 @@
       background: #ffffff;
     }
 
+    @media (max-width: 599px) {
+      .outer { padding: 36px 20px 72px; }
+      .nav { padding: 24px 20px 0; }
+      .nav-back { min-height: 44px; }
+      .lang-toggle { top: 16px; right: 16px; min-height: 44px; }
+    }
+
     /* ── i18n (kept last so it always wins the cascade) ── */
-    .i18n-zh { display: none; }
-    html[data-lang="zh"] .i18n-en { display: none; }
-    html[data-lang="zh"] .i18n-zh { display: inline; }
-    html[data-lang="zh"] p.i18n-zh,
-    html[data-lang="zh"] div.i18n-zh { display: block; }
+    html[data-lang="en"] .i18n-zh { display: none !important; }
+    html[data-lang="zh"] .i18n-en { display: none !important; }
 
     a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     @media (prefers-reduced-motion: reduce) {
@@ -196,22 +194,21 @@
 
 <button id="langToggle" class="lang-toggle" aria-label="Switch language">中文</button>
 
-<div class="nav">
+<nav class="nav" aria-label="Breadcrumb">
   <a href="../index.html" class="nav-back">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M19 12H5M12 5l-7 7 7 7"/>
     </svg>
     Jonathan Zhu
   </a>
-</div>
+</nav>
 
-<div class="outer">
+<main class="outer">
 
   <div class="page-header">
     <div class="page-eyebrow i18n-en">About Me</div>
     <div class="page-eyebrow i18n-zh">关于我</div>
-    <h1 class="page-title i18n-en">My <em>Story</em></h1>
-    <h1 class="page-title i18n-zh">我的<em>故事</em></h1>
+    <h1 class="page-title"><span class="i18n-en">My <em>Story</em></span><span class="i18n-zh">我的<em>故事</em></span></h1>
   </div>
 
   <div class="about-body i18n-en">
@@ -276,7 +273,7 @@
     </p>
   </div>
 
-</div>
+</main>
 
 </body>
 </html>

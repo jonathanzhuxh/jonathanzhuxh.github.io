@@ -152,6 +152,7 @@
     }
     .proj-title em { font-style: normal; color: inherit; }
     .proj-card:not(.static):hover .proj-title { color: var(--accent); }
+    .proj-card.teal:not(.static):hover .proj-title,
     .proj-card.blue:not(.static):hover .proj-title { color: var(--accent2); }
     .proj-card.green:not(.static):hover .proj-title { color: var(--green); }
 
@@ -199,6 +200,7 @@
       background: var(--accent-soft);
       transform: translateX(2px);
     }
+    .proj-card.teal:hover .proj-arrow,
     .proj-card.blue:hover .proj-arrow {
       border-color: rgba(15, 118, 110, 0.35);
       color: var(--accent2);
@@ -364,7 +366,7 @@
 
     @media (max-width: 599px) {
       .outer { padding: 76px 20px 72px; }
-      .lang-toggle { top: 16px; right: 16px; }
+      .lang-toggle { top: 16px; right: 16px; min-height: 44px; }
       .profile-header {
         flex-direction: column;
         text-align: center;

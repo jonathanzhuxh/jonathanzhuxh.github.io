@@ -2,6 +2,8 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://jonathanzhuxh.github.io/</loc></url>
   <url><loc>https://jonathanzhuxh.github.io/public/about.html</loc></url>
-  <url><loc>https://jonathanzhuxh.github.io/public/crra.html</loc></url>
-  <url><loc>https://jonathanzhuxh.github.io/public/odel-auto.html</loc></url>
+  <url><loc>https://jonathanzhuxh.github.io/project_crra/</loc></url>
+  <url><loc>https://jonathanzhuxh.github.io/project_crra/deep-dive.html</loc></url>
+  <url><loc>https://jonathanzhuxh.github.io/project_odel/</loc></url>
+  <url><loc>https://jonathanzhuxh.github.io/project_odel/deep-dive.html</loc></url>
 </urlset>
