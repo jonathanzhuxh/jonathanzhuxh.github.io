@@ -1,4 +1,4 @@
-import { accessPath, continueTo, safeRoute } from './routes.js?v=10';
+import { accessPath, continueTo, safeRoute } from './routes.js?v=11';
 import { readSession, saveSession } from './session.js?v=1';
 import {
   createVault, decode, MAX_VAULT_LENGTH, parseVault, random,

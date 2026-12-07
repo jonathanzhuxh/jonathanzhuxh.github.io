@@ -1,6 +1,6 @@
-// Shared envelope encryption for every private app (career-studio, private-history, newspaper, project-eps).
+// Shared envelope encryption for every private app (career-studio, personal-wiki, newspaper, project-eps).
 //
-// Publishers (GitHub Actions in backup_obsidian, or the local newspaper task) only ever hold the
+// Publishers (GitHub Actions in meta_obsidian, or the local newspaper task) only ever hold the
 // RSA *public* key, so they can encrypt but never decrypt. The matching private key is stored in
 // the key configuration, encrypted under an app-specific key derived (HKDF) from the vault
 // content key. Any device that can sign in to /private/ can therefore decrypt, with nothing else
@@ -19,7 +19,7 @@ const RSA = { name: 'RSA-OAEP', hash: 'SHA-256' };
 
 export const APPS = Object.freeze({
   'career-studio': { keyFile: 'obsidian-key.json', archiveFile: 'obsidian-data.enc.json' },
-  'private-history': { keyFile: 'private-history-key.json', archiveFile: 'data.enc.json' },
+  'personal-wiki': { keyFile: 'personal-wiki-key.json', archiveFile: 'personal-wiki-data.enc.json' },
   newspaper: { keyFile: 'newspaper-key.json', archiveFile: 'editions.enc.json' },
   'project-eps': { keyFile: 'eps-key.json', archiveFile: 'eps-data.enc.json' },
 });

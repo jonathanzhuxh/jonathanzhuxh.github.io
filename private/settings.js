@@ -1,6 +1,6 @@
 import { addPasskey, changePassword, decode, random, removePasskey, unlockWithContentKey } from './vault.js?v=4';
-import { APPS, createKeyConfig, downloadJson } from './envelope.js?v=2';
-import { accessPath } from './routes.js?v=10';
+import { APPS, createKeyConfig, downloadJson } from './envelope.js?v=3';
+import { accessPath } from './routes.js?v=11';
 import { clearSession, readSession } from './session.js?v=1';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
 
