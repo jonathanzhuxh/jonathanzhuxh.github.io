@@ -1,10 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /private/
+Disallow: /app_lifewiki/
 Disallow: /app_career_studio/
 Disallow: /app_newspaper/
-Disallow: /app_personal_wiki/
-Disallow: /app_private_history/
 Disallow: /project_eps/
 
 Sitemap: https://jonathanzhuxh.github.io/sitemap.xml

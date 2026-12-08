@@ -1,8 +1,7 @@
 export const PROJECTS = new Map([
+  ['lifewiki', '/app_lifewiki/'],
   ['career', '/app_career_studio/'],
   ['newspaper', '/app_newspaper/'],
-  ['wiki', '/app_personal_wiki/'],
-  ['history', '/app_personal_wiki/'],
   ['eps', '/project_eps/'],
 ]);
 
