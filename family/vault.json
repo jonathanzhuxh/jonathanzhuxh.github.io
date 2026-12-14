@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "domain": "jonathan-family-v1",
+  "users": [
+    {
+      "member": "Z",
+      "password": {
+        "salt": "pFzBF58LcwjFn4UjzST18A",
+        "box": {
+          "iv": "vnSLZkbV4xyRhAiM",
+          "ciphertext": "7iVISaZ2BDD2YXFSmqfGVf8pywMI2DAR0Q5nL7LN2Y6g0ZFRvk7NFdAYF2mFBDnl"
+        }
+      },
+      "passkeys": []
+    },
+    {
+      "member": "S",
+      "password": {
+        "salt": "hB2kSqnp4bjgJl_jAYR3TA",
+        "box": {
+          "iv": "enkBRC7pt1cwxkzi",
+          "ciphertext": "XfFSHkOjcHvtsEa7ff5WgsH5a_GLpvvJq41xge4vn3jvEEJOsx9MH32mrnMPwsHH"
+        }
+      },
+      "passkeys": []
+    }
+  ],
+  "content": {
+    "iv": "fMjvzIgmnoWLrsFQ",
+    "ciphertext": "qnDV-Itlg8rOEoZeRE4Yivplc6egrkjTq_yi9XZtJzisRIBo4L2Qag0Ni8pNm1d3aHwFTFHEsSt9PbY60JPkxqZWM7IHjq1SnpKKGgPogtbBSg3vGiZrBXWwXAHX4Xj2cHLxxgTqJ5ukM2mYPUXXqvc"
+  }
+}
