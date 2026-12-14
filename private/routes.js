@@ -3,6 +3,7 @@ export const PROJECTS = new Map([
   ['career', '/app_career_studio/'],
   ['newspaper', '/app_newspaper/'],
   ['family-storage', '/app_family_storage/'],
+  ['little-orbit', '/app_little_orbit/'],
   ['eps', '/project_eps/'],
 ]);
 

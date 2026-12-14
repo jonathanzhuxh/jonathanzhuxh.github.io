@@ -1,4 +1,4 @@
-// Shared envelope encryption for every private app (private-memory, career-studio, newspaper, family-storage, project-eps).
+// Shared envelope encryption for every private app (private-memory, career-studio, newspaper, family-storage, little-orbit, project-eps).
 //
 // Publishers (GitHub Actions in meta_obsidian, or the local newspaper task) only ever hold the
 // RSA *public* key, so they can encrypt but never decrypt. The matching private key is stored in
@@ -22,6 +22,7 @@ export const APPS = Object.freeze({
   'career-studio': { keyFile: 'obsidian-key.json', archiveFile: 'obsidian-data.enc.json' },
   newspaper: { keyFile: 'newspaper-key.json', archiveFile: 'editions.enc.json' },
   'family-storage': { keyFile: 'storage-key.json', archiveFile: 'storage-data.enc.json' },
+  'little-orbit': { keyFile: 'orbit-key.json', archiveFile: 'orbit-data.enc.json' },
   'project-eps': { keyFile: 'eps-key.json', archiveFile: 'eps-data.enc.json' },
 });
 
