@@ -58,3 +58,7 @@ input[readonly] { background: var(--card-hi); }
 .feedback[data-error] { color: #b42318; }
 .vault-notice { margin-top: 1rem; }
 .settings-panel p + button, .settings-panel form button { margin-top: .8rem; }
+.token-state { margin: .75rem 0; padding: .6rem .8rem; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); font-size: .85rem; }
+.token-state[data-connected] { background: var(--accent-soft); border-color: #99f6e4; color: var(--accent); font-weight: 600; }
+.settings-panel a { color: var(--accent); font-weight: 600; }
+

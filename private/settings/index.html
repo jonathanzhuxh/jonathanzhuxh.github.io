@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
   <title>Profile · Jonathan ZHU</title>
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/home.css?v=4">
-  <link rel="stylesheet" href="/private/style.css?v=9">
-  <script type="module" src="/private/settings.js?v=6"></script>
+  <link rel="stylesheet" href="/private/style.css?v=10">
+  <script type="module" src="/private/settings.js?v=7"></script>
 </head>
 <body class="private-theme">
   <main class="outer">
@@ -48,6 +48,22 @@
             <p class="muted">新密码至少 12 个字符。</p>
             <button id="save-password" class="private-button primary" type="submit">更改密码</button>
           </form>
+        </section>
+        <section class="settings-panel">
+          <h3 class="proj-title">Obsidian 统一回写令牌</h3>
+          <p class="muted">全站所有支持回写的私人应用（Career Studio、Family Storage、Little Orbit 及未来新应用）共用这 1 个 GitHub Fine-Grained PAT。仅需勾选 <code>meta_obsidian</code>（必选）与 <code>jonathanzhuxh.github.io</code>（推荐，用于自动跨设备共享）的 <code>Contents: Read and write</code>。</p>
+          <p id="write-token-state" class="token-state">正在检查回写令牌状态…</p>
+          <form id="write-token-form">
+            <label>GitHub Fine-Grained PAT
+              <input id="write-token-input" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false" required>
+            </label>
+            <div class="actions">
+              <button id="save-write-token" class="private-button primary" type="submit">验证并全站保存</button>
+              <button id="clear-write-token" class="private-button" type="button" hidden>清除令牌</button>
+              <button id="download-write-token" class="private-button" type="button" hidden>下载 write-token.enc.json</button>
+            </div>
+          </form>
+          <p id="write-token-upload-note" class="muted vault-notice" hidden>当前令牌未授予主站写权限，仅在本设备生效。如需跨设备自动共享，请给该 PAT 勾选 <code>jonathanzhuxh.github.io</code> 后重新保存，或手动下载后上传至 <a href="https://github.com/jonathanzhuxh/jonathanzhuxh.github.io/upload/main/private" target="_blank" rel="noopener noreferrer">主站 private/ 目录</a>。</p>
         </section>
         <section class="settings-panel">
           <h3 class="proj-title">应用加密密钥</h3>

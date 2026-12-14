@@ -3,15 +3,24 @@ import { APPS, createKeyConfig, downloadJson } from './envelope.js?v=6';
 import { accessPath } from './routes.js?v=14';
 import { clearSession, readSession } from './session.js?v=1';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
+import {
+  clearSharedWriteToken, deriveWriteTokenKey, loadSharedWriteToken,
+  maskWriteToken, saveSharedWriteToken,
+} from './write-token.js?v=1';
 
 const el = (id) => document.getElementById(id);
 const passwordForm = el('change-password');
+const writeTokenForm = el('write-token-form');
 const canUsePasskey = Boolean(window.PublicKeyCredential && navigator.credentials);
 let vault = null;
 let publishedVault = null;
 let vaultBase = null;
 let checkingPublication = false;
 let session = null;
+let writeTokenKey = null;
+let activeWriteToken = '';
+let writeTokenSource = '';
+let pendingWriteTokenBox = null;
 let expiryTimer = null;
 let pendingPasskey = null;
 let ready = false;
@@ -33,6 +42,25 @@ function hasLocalChanges() {
   return Boolean(vault && archiveFingerprint(vault) !== vaultBase);
 }
 
+function renderWriteToken() {
+  const stateEl = el('write-token-state');
+  const clearBtn = el('clear-write-token');
+  const dlBtn = el('download-write-token');
+  const noteEl = el('write-token-upload-note');
+  if (!stateEl) return;
+  const connected = Boolean(activeWriteToken);
+  stateEl.toggleAttribute('data-connected', connected);
+  if (connected) {
+    const scopeText = writeTokenSource === 'remote' ? '全设备已共享' : '仅本设备生效';
+    stateEl.textContent = `✓ 已启用统一回写（${maskWriteToken(activeWriteToken)} · ${scopeText}）`;
+  } else {
+    stateEl.textContent = '未配置统一回写令牌（保存后全站所有私人应用自动共享）';
+  }
+  if (clearBtn) clearBtn.hidden = !connected;
+  if (dlBtn) dlBtn.hidden = !pendingWriteTokenBox;
+  if (noteEl) noteEl.hidden = !pendingWriteTokenBox;
+}
+
 function render() {
   const unlocked = Boolean(session);
   el('private-nav').hidden = !unlocked;
@@ -45,6 +73,7 @@ function render() {
   el('enroll').textContent = pendingPasskey ? '完成通行密钥设置' : '设置通行密钥';
   el('publish-note').hidden = !hasLocalChanges();
   el('account-name').value = session?.contents.name ?? '';
+  renderWriteToken();
 }
 
 function conceal() {
@@ -52,13 +81,18 @@ function conceal() {
   generation += 1;
   session?.rawKey.fill(0);
   session = null;
+  writeTokenKey = null;
+  activeWriteToken = '';
+  writeTokenSource = '';
+  pendingWriteTokenBox = null;
   pendingPasskey = null;
   passwordForm.reset();
+  writeTokenForm?.reset();
   status();
   render();
 }
 
-function showUnlocked(opened, started, expires) {
+async function showUnlocked(opened, started, expires) {
   if (started !== generation) {
     opened.rawKey.fill(0);
     return;
@@ -67,19 +101,31 @@ function showUnlocked(opened, started, expires) {
   expiryTimer = setTimeout(lock, Math.max(0, expires - Date.now()));
   status();
   render();
+  try {
+    const key = await deriveWriteTokenKey(opened.rawKey);
+    if (started !== generation) return;
+    writeTokenKey = key;
+    const loaded = await loadSharedWriteToken(key);
+    if (started !== generation) return;
+    activeWriteToken = loaded.token;
+    writeTokenSource = loaded.source;
+    renderWriteToken();
+  } catch {
+    // Keep Profile usable even if shared token load fails.
+  }
 }
 
 async function run(callback, fallback) {
   if (busy) return;
   busy = true;
-  const controls = [...document.querySelectorAll('#enroll, #remove-passkey, #save-password, [data-app-key]')];
+  const controls = [...document.querySelectorAll('#enroll, #remove-passkey, #save-password, #save-write-token, #clear-write-token, [data-app-key]')];
   for (const node of controls) node.disabled = true;
   status();
   const started = generation;
   try {
     await callback(started);
-  } catch {
-    if (started === generation) status(fallback, true);
+  } catch (err) {
+    if (started === generation) status(err?.userMessage || fallback, true);
   } finally {
     busy = false;
     for (const node of controls) node.disabled = false;
@@ -164,6 +210,58 @@ el('remove-passkey').addEventListener('click', () => {
 el('download').addEventListener('click', () => {
   if (!session || !vault) return;
   downloadJson('vault.json', vault);
+});
+
+writeTokenForm?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!session) return;
+  const input = el('write-token-input');
+  const pat = input.value.trim();
+  if (!pat) return;
+  run(async (started) => {
+    const key = writeTokenKey || await deriveWriteTokenKey(session.rawKey);
+    if (started !== generation) return;
+    writeTokenKey = key;
+    try {
+      const result = await saveSharedWriteToken(key, pat);
+      if (started !== generation) return;
+      activeWriteToken = pat;
+      writeTokenSource = result.shared ? 'remote' : 'local';
+      pendingWriteTokenBox = result.shared ? null : result.box;
+      input.value = '';
+      renderWriteToken();
+      status(
+        result.shared
+          ? `统一回写令牌已保存（${result.masked}），并已同步至全站所有设备与应用。`
+          : `统一回写令牌已保存至本设备（${result.masked}）。如需跨设备共享，请给 PAT 勾选 jonathanzhuxh.github.io 写权限后重存，或下载上传 write-token.enc.json。`,
+      );
+    } catch (err) {
+      const wrapped = new Error(err?.message || '保存统一回写令牌失败');
+      wrapped.userMessage = err?.message || '保存统一回写令牌失败，请检查令牌权限或网络。';
+      throw wrapped;
+    }
+  }, '保存统一回写令牌失败，请检查令牌权限或网络。');
+});
+
+el('clear-write-token')?.addEventListener('click', () => {
+  if (!session || busy) return;
+  if (!window.confirm('清除统一回写令牌？清除后各私人应用将暂停自动写回 meta_obsidian，直到重新配置。')) return;
+  run(async (started) => {
+    const prev = activeWriteToken;
+    const { removedRemote } = await clearSharedWriteToken(prev);
+    if (started !== generation) return;
+    activeWriteToken = '';
+    writeTokenSource = '';
+    pendingWriteTokenBox = null;
+    writeTokenForm?.reset();
+    renderWriteToken();
+    status(removedRemote ? '已清除本设备与远端共享的统一回写令牌。' : '已清除本设备的统一回写令牌。');
+  }, '清除统一回写令牌失败。');
+});
+
+el('download-write-token')?.addEventListener('click', () => {
+  if (!pendingWriteTokenBox) return;
+  downloadJson('write-token.enc.json', pendingWriteTokenBox);
 });
 
 // One RSA key pair per app. Publishers (GitHub Actions / local task) only receive the public key;
