@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN" data-access="recovery">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#b45309">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>家庭档案初始化与恢复 · Z &amp; S</title>
+  <link rel="icon" type="image/svg+xml" href="/family/assets/family-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/home.css?v=4">
+  <link rel="stylesheet" href="/family/style.css?v=1">
+  <link rel="stylesheet" href="/family/access.css?v=1">
+  <script type="module" src="/family/access.js?v=1"></script>
+</head>
+<body class="access-page family-theme">
+  <main class="access-shell">
+    <header class="access-title">
+      <h1 class="identity-name">家庭空间 <em>Z &amp; S</em></h1>
+      <p class="identity-title">双人加密档案初始化 / 恢复</p>
+    </header>
+    <section class="auth-panel">
+      <p id="access-status" class="feedback" role="status" hidden></p>
+      <noscript>请启用 JavaScript，以便在此浏览器创建或恢复家庭档案。</noscript>
+      <div class="actions">
+        <button id="start-setup" class="family-button primary" type="button" hidden>首次创建双人加密档案（Z &amp; S）</button>
+      </div>
+
+      <form id="setup-form" method="post" autocomplete="off" hidden>
+        <fieldset class="setup-fieldset">
+          <legend>成员 Z 初始凭证</legend>
+          <label>Z 用户名 <input id="setup-z-user" type="text" required minlength="1" maxlength="48" placeholder="例如 jonathan 或 Z"></label>
+          <label>Z 密码（至少 10 位）<input id="setup-z-pass" type="password" required minlength="10" maxlength="128"></label>
+        </fieldset>
+        <fieldset class="setup-fieldset">
+          <legend>成员 S 初始凭证</legend>
+          <label>S 用户名 <input id="setup-s-user" type="text" required minlength="1" maxlength="48" placeholder="例如太太常用用户名"></label>
+          <label>S 密码（至少 10 位）<input id="setup-s-pass" type="password" required minlength="10" maxlength="128"></label>
+        </fieldset>
+        <p class="muted">创建后将自动进入设置页，请下载 <code>vault.json</code> 上传至主站 <code>family/</code> 目录，双方即可登录。</p>
+        <div class="actions">
+          <button class="family-button primary" type="submit">创建并进入设置</button>
+        </div>
+      </form>
+
+      <label class="file">或导入已有的家庭加密档案（vault.json）
+        <input id="import-file" type="file" accept=".json,application/json">
+      </label>
+
+      <form id="credentials" method="post" autocomplete="on" hidden>
+        <div class="member-switch" role="group" aria-label="选择成员">
+          <button type="button" class="member-pill" data-member-choice="Z" aria-pressed="true">成员 Z</button>
+          <button type="button" class="member-pill" data-member-choice="S" aria-pressed="false">成员 S</button>
+        </div>
+        <label>用户名 <input id="username" name="username" type="text" autocomplete="username" required minlength="1" maxlength="48"></label>
+        <label>密码 <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <label class="check-row">
+          <input id="remember-device" type="checkbox">
+          <span>记住本机 30 天</span>
+        </label>
+        <div class="actions">
+          <button id="access-submit" class="family-button primary" type="submit">解锁</button>
+        </div>
+      </form>
+    </section>
+    <footer class="access-footer">
+      <a id="other-access" href="/family/login/">返回家庭登录</a>
+      <a href="/">返回公开主页</a>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#b45309">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+  <title>账号与同步设置 · 家庭空间</title>
+  <link rel="icon" type="image/svg+xml" href="/family/assets/family-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/home.css?v=4">
+  <link rel="stylesheet" href="/family/style.css?v=1">
+  <script type="module" src="/family/settings.js?v=1"></script>
+</head>
+<body class="family-theme">
+  <main class="outer">
+    <header class="profile-header">
+      <div class="family-avatar" aria-hidden="true">
+        <svg viewBox="0 0 192 192" fill="none">
+          <path d="M44 96L96 52L148 96" stroke="#b45309" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M62 88V138H130V88" stroke="#b45309" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="82" cy="112" r="9" fill="#b45309"/>
+          <circle cx="110" cy="112" r="9" fill="#d97706"/>
+        </svg>
+      </div>
+      <div class="profile-meta">
+        <h1 class="identity-name">家庭空间 <em>设置</em></h1>
+        <div class="identity-title"><span id="member-badge" class="member-badge">当前成员</span></div>
+      </div>
+      <nav id="family-nav" class="family-nav family-header-nav" aria-label="设置导航" hidden>
+        <a href="/family/">返回家庭主页</a>
+        <button id="lock" class="text-button" type="button">锁定</button>
+      </nav>
+    </header>
+
+    <p id="status" class="feedback" role="status" hidden></p>
+    <noscript>请启用 JavaScript，再前往<a href="/family/login/?next=settings">家庭登录</a>。</noscript>
+
+    <section id="settings" class="section-group" hidden>
+      <div class="group-header">
+        <h2 class="group-label">账号、通行密钥与数据同步</h2>
+        <div class="group-rule" aria-hidden="true"></div>
+      </div>
+      <div class="grid settings-grid">
+        <section class="settings-panel">
+          <h3 id="own-password-title" class="proj-title">修改我的密码</h3>
+          <form id="change-password" method="post" autocomplete="on">
+            <input id="account-name" name="username" autocomplete="username" type="hidden">
+            <label>当前密码 <input id="current-password" name="current-password" type="password" autocomplete="current-password" required maxlength="128"></label>
+            <label>新密码 <input id="new-password" name="new-password" type="password" autocomplete="new-password" required minlength="10" maxlength="128"></label>
+            <label>再次输入新密码 <input id="confirm-password" name="confirm-password" type="password" autocomplete="new-password" required minlength="10" maxlength="128"></label>
+            <p class="muted">密码至少 10 个字符，不影响另一位成员的登录密码。</p>
+            <button id="save-password" class="family-button primary" type="submit">更新我的密码</button>
+          </form>
+        </section>
+
+        <section class="settings-panel">
+          <h3 id="partner-title" class="proj-title">管理另一位成员账号</h3>
+          <p class="muted">若对方忘记密码，可直接在此重设其用户名与密码（重设后需上传新版 <code>vault.json</code>）。</p>
+          <form id="partner-form" method="post" autocomplete="off">
+            <label>成员用户名 <input id="partner-username" type="text" required minlength="1" maxlength="48"></label>
+            <label>重设新密码（至少 10 位）<input id="partner-password" type="password" required minlength="10" maxlength="128"></label>
+            <button id="save-partner" class="family-button" type="submit">保存成员凭证</button>
+          </form>
+        </section>
+
+        <section class="settings-panel">
+          <h3 class="proj-title">meta_family 家庭数据回写令牌</h3>
+          <p class="muted">Family Finance、Family Storage、Little Orbit 共用这 1 个 Fine-Grained PAT。遵循最小权限，只需勾选私有仓库 <code>meta_family</code> 的 <code>Contents: Read and write</code>（不授权 <code>meta_obsidian</code>）。</p>
+          <p id="write-token-state" class="token-state">正在检查回写令牌状态…</p>
+          <form id="write-token-form">
+            <label>GitHub Fine-Grained PAT
+              <input id="write-token-input" type="password" placeholder="github_pat_..." autocomplete="off" spellcheck="false" required>
+            </label>
+            <div class="actions">
+              <button id="save-write-token" class="family-button primary" type="submit">验证并加密保存</button>
+              <button id="clear-write-token" class="family-button" type="button" hidden>清除本机令牌</button>
+              <button id="download-write-token" class="family-button" type="button" hidden>下载 write-token.enc.json</button>
+            </div>
+          </form>
+          <p id="write-token-upload-note" class="muted vault-notice" hidden>请下载 <code>write-token.enc.json</code> 并上传至 <a href="https://github.com/jonathanzhuxh/jonathanzhuxh.github.io/upload/main/family" target="_blank" rel="noopener noreferrer">主站 family/ 目录</a>，之后 Z 和 S 的所有手机均会自动免配共享。</p>
+        </section>
+
+        <section class="settings-panel">
+          <h3 class="proj-title">我的通行密钥（FaceID / 指纹）</h3>
+          <p id="passkey-state" class="muted"></p>
+          <ul id="passkey-list" class="passkey-list"></ul>
+          <label>新设备备注（可选）
+            <input id="passkey-label" type="text" maxlength="40" placeholder="例如 iPhone 16 / MacBook">
+          </label>
+          <div class="actions">
+            <button id="enroll" class="family-button" type="button" hidden>添加本机通行密钥</button>
+          </div>
+        </section>
+
+        <section class="settings-panel">
+          <h3 class="proj-title">家庭加密档案（vault.json）</h3>
+          <p class="muted">创建档案、修改密码或增删通行密钥后，下载新版 <code>vault.json</code> 并上传至主站 <code>family/</code> 目录，以同步至双方所有设备。</p>
+          <button id="download" class="family-button primary" type="button">下载 vault.json</button>
+          <p id="publish-note" class="muted vault-notice" hidden>有未上传的本地更改，请下载新版 <code>vault.json</code> 上传至 <a href="https://github.com/jonathanzhuxh/jonathanzhuxh.github.io/upload/main/family" target="_blank" rel="noopener noreferrer">主站 family/ 目录</a>。</p>
+        </section>
+      </div>
+    </section>
+
+    <footer class="site-footer"><a class="private-space-link" href="/family/">返回家庭主页</a></footer>
+  </main>
+</body>
+</html>
