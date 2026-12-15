@@ -333,7 +333,7 @@ CREATE TABLE fin_categories (
 CREATE TABLE fin_transactions (
   id TEXT PRIMARY KEY, tx_date TEXT NOT NULL, tx_time TEXT NOT NULL DEFAULT '00:00',
   kind TEXT NOT NULL, category_id TEXT, account_id TEXT NOT NULL, to_account_id TEXT,
-  amount REAL NOT NULL, currency TEXT NOT NULL, to_amount REAL, to_currency TEXT,
+  amount REAL NOT NULL, currency TEXT NOT NULL, fx_rate_to_sgd REAL, to_amount REAL, to_currency TEXT,
   note TEXT NOT NULL DEFAULT '', created_by TEXT NOT NULL,
   include_in_stats INTEGER NOT NULL DEFAULT 1, include_in_budget INTEGER NOT NULL DEFAULT 1,
   updated_at TEXT NOT NULL, updated_by TEXT NOT NULL
@@ -387,11 +387,11 @@ LEFT JOIN fin_fx_rates fx ON fx.currency = a.currency;
 
 CREATE VIEW v_fin_monthly_summary AS
 SELECT substr(t.tx_date, 1, 7) AS year_month,
-  ROUND(SUM(CASE WHEN t.kind = 'income' THEN t.amount * COALESCE(fx.to_sgd, 1.0) ELSE 0 END), 2) AS income_sgd,
-  ROUND(SUM(CASE WHEN t.kind = 'expense' THEN t.amount * COALESCE(fx.to_sgd, 1.0) ELSE 0 END), 2) AS expense_sgd,
+  ROUND(SUM(CASE WHEN t.kind = 'income' THEN t.amount * COALESCE(t.fx_rate_to_sgd, fx.to_sgd, 1.0) ELSE 0 END), 2) AS income_sgd,
+  ROUND(SUM(CASE WHEN t.kind = 'expense' THEN t.amount * COALESCE(t.fx_rate_to_sgd, fx.to_sgd, 1.0) ELSE 0 END), 2) AS expense_sgd,
   ROUND(
-    SUM(CASE WHEN t.kind = 'income' THEN t.amount * COALESCE(fx.to_sgd, 1.0) ELSE 0 END) -
-    SUM(CASE WHEN t.kind = 'expense' THEN t.amount * COALESCE(fx.to_sgd, 1.0) ELSE 0 END), 2
+    SUM(CASE WHEN t.kind = 'income' THEN t.amount * COALESCE(t.fx_rate_to_sgd, fx.to_sgd, 1.0) ELSE 0 END) -
+    SUM(CASE WHEN t.kind = 'expense' THEN t.amount * COALESCE(t.fx_rate_to_sgd, fx.to_sgd, 1.0) ELSE 0 END), 2
   ) AS net_sgd,
   COUNT(*) AS tx_count
 FROM fin_transactions t
@@ -501,10 +501,11 @@ export function hydrateFinanceDb(SQL, config, events) {
   }
   for (const tx of live.values()) {
     db.run(
-      'INSERT OR REPLACE INTO fin_transactions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'INSERT OR REPLACE INTO fin_transactions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
         tx.id, tx.tx_date, tx.tx_time || '00:00', tx.kind, tx.category_id || null,
         tx.account_id, tx.to_account_id || null, Number(tx.amount), tx.currency,
+        tx.fx_rate_to_sgd != null ? Number(tx.fx_rate_to_sgd) : null,
         tx.to_amount != null ? Number(tx.to_amount) : null, tx.to_currency || null,
         tx.note || '', tx.created_by || tx.updated_by || 'Z',
         Number(tx.include_in_stats ?? 1), Number(tx.include_in_budget ?? 1),
