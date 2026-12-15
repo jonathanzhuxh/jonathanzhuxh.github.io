@@ -44,9 +44,12 @@ async function wrappingKey(create) {
   }
 }
 
-export function clearSession() {
+export function clearSession({ clearCache = true } = {}) {
   try { sessionStorage.removeItem(STORAGE_KEY); } catch {}
   try { localStorage.removeItem(STORAGE_KEY); } catch {}
+  if (clearCache) {
+    try { indexedDB.deleteDatabase('jz-family-meta-cache-v1'); } catch {}
+  }
 }
 
 function parameters(iv, expires, member, persistent) {
@@ -60,7 +63,7 @@ function parameters(iv, expires, member, persistent) {
 export async function saveSession(rawKey, member, { remember = false, username = '' } = {}) {
   if (rawKey.length !== 32) throw new Error('Invalid family content key');
   if (!MEMBERS.includes(member)) throw new Error('Invalid family member');
-  clearSession();
+  clearSession({ clearCache: false });
   const duration = remember ? TRUSTED_DURATION : SHORT_DURATION;
   const expires = Date.now() + duration;
   const iv = random(12);
@@ -117,6 +120,9 @@ export async function readSession({ renewTrusted = true } = {}) {
     if (!found?.record) return null;
     const { record, persistent } = found;
     const { member, expires } = record;
+    if (Boolean(record.persistent) !== persistent) {
+      throw new Error('Mismatched family session storage tier');
+    }
     const maxDuration = persistent ? TRUSTED_DURATION : SHORT_DURATION;
     if (!MEMBERS.includes(member) || !Number.isFinite(expires) || expires <= Date.now() || expires > Date.now() + maxDuration + 60000) {
       throw new Error('Expired family session');
@@ -125,7 +131,7 @@ export async function readSession({ renewTrusted = true } = {}) {
     if (!key) throw new Error('Missing family wrapping key');
     const rawKey = new Uint8Array(
       await crypto.subtle.decrypt(
-        parameters(decode(record.iv), expires, member, Boolean(record.persistent)),
+        parameters(decode(record.iv), expires, member, persistent),
         key,
         decode(record.box),
       ),

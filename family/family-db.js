@@ -37,32 +37,45 @@ function fromBase64Utf8(b64) {
 // IndexedDB local cache for meta_family files
 // ============================================================================
 
+let cacheDbPromise = null;
+
 function openCacheDb() {
-  return new Promise((resolve, reject) => {
+  if (cacheDbPromise) return cacheDbPromise;
+  cacheDbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(CACHE_DB_NAME, 1);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains('files')) db.createObjectStore('files', { keyPath: 'path' });
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => {
+        db.close();
+        cacheDbPromise = null;
+      };
+      db.onclose = () => {
+        cacheDbPromise = null;
+      };
+      resolve(db);
+    };
+    req.onerror = () => {
+      cacheDbPromise = null;
+      reject(req.error);
+    };
   });
+  return cacheDbPromise;
 }
 
 async function idbGet(storeName, key) {
   try {
     const db = await openCacheDb();
-    try {
-      return await new Promise((resolve, reject) => {
-        const tx = db.transaction(storeName, 'readonly');
-        const req = tx.objectStore(storeName).get(key);
-        req.onsuccess = () => resolve(req.result ?? null);
-        req.onerror = () => reject(req.error);
-      });
-    } finally {
-      db.close();
-    }
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readonly');
+      const req = tx.objectStore(storeName).get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () => reject(req.error);
+    });
   } catch {
     return null;
   }
@@ -71,16 +84,12 @@ async function idbGet(storeName, key) {
 async function idbPut(storeName, value) {
   try {
     const db = await openCacheDb();
-    try {
-      await new Promise((resolve, reject) => {
-        const tx = db.transaction(storeName, 'readwrite');
-        tx.objectStore(storeName).put(value);
-        tx.oncomplete = () => resolve();
-        tx.onabort = () => reject(tx.error);
-      });
-    } finally {
-      db.close();
-    }
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(storeName, 'readwrite');
+      tx.objectStore(storeName).put(value);
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
   } catch {
     // Cache failure is non-fatal.
   }
@@ -89,16 +98,12 @@ async function idbPut(storeName, value) {
 async function idbGetByPrefix(prefix) {
   try {
     const db = await openCacheDb();
-    try {
-      return await new Promise((resolve, reject) => {
-        const tx = db.transaction('files', 'readonly');
-        const req = tx.objectStore('files').getAll();
-        req.onsuccess = () => resolve((req.result || []).filter((item) => item.path.startsWith(prefix)));
-        req.onerror = () => reject(req.error);
-      });
-    } finally {
-      db.close();
-    }
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('files', 'readonly');
+      const req = tx.objectStore('files').getAll();
+      req.onsuccess = () => resolve((req.result || []).filter((item) => item.path.startsWith(prefix)));
+      req.onerror = () => reject(req.error);
+    });
   } catch {
     return [];
   }
@@ -339,6 +344,9 @@ CREATE TABLE fin_transactions (
   updated_at TEXT NOT NULL, updated_by TEXT NOT NULL
 );
 CREATE INDEX idx_fin_tx_date ON fin_transactions(tx_date DESC, tx_time DESC, id DESC);
+CREATE INDEX idx_fin_tx_account ON fin_transactions(account_id, tx_date DESC);
+CREATE INDEX idx_fin_tx_to_account ON fin_transactions(to_account_id, tx_date DESC);
+CREATE INDEX idx_fin_tx_category ON fin_transactions(category_id);
 CREATE TABLE fin_fx_rates (currency TEXT PRIMARY KEY, to_sgd REAL NOT NULL, updated_at TEXT NOT NULL);
 CREATE TABLE fin_budgets (
   id TEXT PRIMARY KEY, year_month TEXT NOT NULL, scope_type TEXT NOT NULL,
@@ -410,6 +418,7 @@ CREATE TABLE storage_items (
   unit TEXT NOT NULL DEFAULT '', low_threshold REAL NOT NULL DEFAULT 1,
   note TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL, updated_by TEXT NOT NULL
 );
+CREATE INDEX idx_storage_category ON storage_items(category);
 `;
 
 export const ORBIT_SCHEMA_SQL = `
@@ -452,46 +461,22 @@ export function queryRows(db, sql, params = []) {
   }
 }
 
+function runBatch(db, sql, rows) {
+  if (!rows.length) return;
+  const stmt = db.prepare(sql);
+  try {
+    for (let i = 0; i < rows.length; i += 1) {
+      stmt.run(rows[i]);
+    }
+  } finally {
+    stmt.free();
+  }
+}
+
 export function hydrateFinanceDb(SQL, config, events) {
   const db = new SQL.Database();
   db.run(FINANCE_SCHEMA_SQL);
   const ts = config?.updated_at || new Date().toISOString();
-
-  for (const [k, v] of Object.entries(config?.meta || {})) {
-    db.run('INSERT OR REPLACE INTO fin_meta VALUES (?, ?, ?)', [k, typeof v === 'string' ? v : JSON.stringify(v), ts]);
-  }
-  for (const fx of config?.fx_rates || []) {
-    db.run('INSERT OR REPLACE INTO fin_fx_rates VALUES (?, ?, ?)', [fx.currency, Number(fx.to_sgd), fx.updated_at || ts]);
-  }
-  for (const a of config?.accounts || []) {
-    db.run(
-      'INSERT OR REPLACE INTO fin_accounts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [a.id, a.name, a.owner, a.account_type, a.currency || 'SGD', Number(a.sort_order || 0), Number(a.archived || 0), a.notes || '', a.updated_at || ts],
-    );
-  }
-  for (const c of config?.categories || []) {
-    db.run(
-      'INSERT OR REPLACE INTO fin_categories VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [c.id, c.kind, c.group_name, c.name, Number(c.sort_order || 0), Number(c.archived || 0), c.updated_at || ts],
-    );
-  }
-  for (const b of config?.budgets || []) {
-    db.run(
-      'INSERT OR REPLACE INTO fin_budgets VALUES (?, ?, ?, ?, ?, ?)',
-      [b.id, b.year_month, b.scope_type, b.scope_key, Number(b.amount_sgd), b.updated_at || ts],
-    );
-  }
-  for (const r of config?.recurring || []) {
-    db.run(
-      'INSERT OR REPLACE INTO fin_recurring VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [
-        r.id, r.name, r.kind, r.category_id || null, r.account_id, r.to_account_id || null,
-        Number(r.amount), r.currency || 'SGD', r.to_amount != null ? Number(r.to_amount) : null,
-        r.to_currency || null, Number(r.day_of_month || 1), r.note || '',
-        Number(r.enabled ?? 1), Number(r.sort_order || 0), r.updated_at || ts,
-      ],
-    );
-  }
 
   const live = new Map();
   for (const ev of sortEvents(events || [])) {
@@ -499,10 +484,55 @@ export function hydrateFinanceDb(SQL, config, events) {
     if (ev.op === 'delete') live.delete(ev.id);
     else live.set(ev.id, ev);
   }
-  for (const tx of live.values()) {
-    db.run(
+
+  db.run('BEGIN TRANSACTION');
+  try {
+    runBatch(
+      db,
+      'INSERT OR REPLACE INTO fin_meta VALUES (?, ?, ?)',
+      Object.entries(config?.meta || {}).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v), ts]),
+    );
+    runBatch(
+      db,
+      'INSERT OR REPLACE INTO fin_fx_rates VALUES (?, ?, ?)',
+      (config?.fx_rates || []).map((fx) => [fx.currency, Number(fx.to_sgd), fx.updated_at || ts]),
+    );
+    runBatch(
+      db,
+      'INSERT OR REPLACE INTO fin_accounts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      (config?.accounts || []).map((a) => [
+        a.id, a.name, a.owner, a.account_type, a.currency || 'SGD',
+        Number(a.sort_order || 0), Number(a.archived || 0), a.notes || '', a.updated_at || ts,
+      ]),
+    );
+    runBatch(
+      db,
+      'INSERT OR REPLACE INTO fin_categories VALUES (?, ?, ?, ?, ?, ?, ?)',
+      (config?.categories || []).map((c) => [
+        c.id, c.kind, c.group_name, c.name, Number(c.sort_order || 0), Number(c.archived || 0), c.updated_at || ts,
+      ]),
+    );
+    runBatch(
+      db,
+      'INSERT OR REPLACE INTO fin_budgets VALUES (?, ?, ?, ?, ?, ?)',
+      (config?.budgets || []).map((b) => [
+        b.id, b.year_month, b.scope_type, b.scope_key, Number(b.amount_sgd), b.updated_at || ts,
+      ]),
+    );
+    runBatch(
+      db,
+      'INSERT OR REPLACE INTO fin_recurring VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      (config?.recurring || []).map((r) => [
+        r.id, r.name, r.kind, r.category_id || null, r.account_id, r.to_account_id || null,
+        Number(r.amount), r.currency || 'SGD', r.to_amount != null ? Number(r.to_amount) : null,
+        r.to_currency || null, Number(r.day_of_month || 1), r.note || '',
+        Number(r.enabled ?? 1), Number(r.sort_order || 0), r.updated_at || ts,
+      ]),
+    );
+    runBatch(
+      db,
       'INSERT OR REPLACE INTO fin_transactions VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [
+      [...live.values()].map((tx) => [
         tx.id, tx.tx_date, tx.tx_time || '00:00', tx.kind, tx.category_id || null,
         tx.account_id, tx.to_account_id || null, Number(tx.amount), tx.currency,
         tx.fx_rate_to_sgd != null ? Number(tx.fx_rate_to_sgd) : null,
@@ -510,8 +540,12 @@ export function hydrateFinanceDb(SQL, config, events) {
         tx.note || '', tx.created_by || tx.updated_by || 'Z',
         Number(tx.include_in_stats ?? 1), Number(tx.include_in_budget ?? 1),
         tx.updated_at, tx.updated_by || tx.created_by || 'Z',
-      ],
+      ]),
     );
+    db.run('COMMIT');
+  } catch (err) {
+    db.run('ROLLBACK');
+    throw err;
   }
   return db;
 }
@@ -529,18 +563,26 @@ export function hydrateStorageDb(SQL, config, events) {
       else items.set(ev.id, { ...(ev.data || {}), id: ev.id, updated_at: ev.updated_at || '', updated_by: ev.updated_by || 'Z' });
     }
   }
-  categories.forEach((name, idx) => {
-    db.run('INSERT OR REPLACE INTO storage_categories VALUES (?, ?)', [name, idx + 1]);
-  });
-  for (const it of items.values()) {
-    db.run(
+  db.run('BEGIN TRANSACTION');
+  try {
+    runBatch(
+      db,
+      'INSERT OR REPLACE INTO storage_categories VALUES (?, ?)',
+      categories.map((name, idx) => [name, idx + 1]),
+    );
+    runBatch(
+      db,
       'INSERT OR REPLACE INTO storage_items VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [
+      [...items.values()].map((it) => [
         it.id, it.name || '', it.category || '', Number(it.stock || 0), it.stock_note || '',
         Number(it.opened || 0), it.opened_note || '', it.unit || '',
         Number(it.low_threshold ?? 1), it.note || '', it.updated_at || '', it.updated_by || 'Z',
-      ],
+      ]),
     );
+    db.run('COMMIT');
+  } catch (err) {
+    db.run('ROLLBACK');
+    throw err;
   }
   return db;
 }
@@ -558,41 +600,65 @@ export function hydrateOrbitDb(SQL, events) {
     if (ev.op === 'delete') bucket.delete(ev.id);
     else bucket.set(ev.id, { ...(ev.data || {}), id: ev.id, updated_at: ev.updated_at || '' });
   }
-  for (const [k, row] of buckets.profile) {
-    db.run('INSERT OR REPLACE INTO orbit_profile VALUES (?, ?, ?)', [k, String(row.value ?? ''), row.updated_at]);
-  }
-  for (const row of buckets.task.values()) {
-    db.run(
+  db.run('BEGIN TRANSACTION');
+  try {
+    runBatch(
+      db,
+      'INSERT OR REPLACE INTO orbit_profile VALUES (?, ?, ?)',
+      [...buckets.profile].map(([k, row]) => [k, String(row.value ?? ''), row.updated_at]),
+    );
+    runBatch(
+      db,
       'INSERT OR REPLACE INTO orbit_tasks VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [row.id, row.title || '', row.mode || '一次性', row.category || '', row.target_date || '', row.repeat_cycle || '', row.stage || '', row.status || '待办', row.last_completed || '', row.note || '', row.updated_at],
+      [...buckets.task.values()].map((row) => [
+        row.id, row.title || '', row.mode || '一次性', row.category || '', row.target_date || '',
+        row.repeat_cycle || '', row.stage || '', row.status || '待办', row.last_completed || '',
+        row.note || '', row.updated_at,
+      ]),
     );
-  }
-  for (const row of buckets.measurement.values()) {
-    db.run(
+    runBatch(
+      db,
       'INSERT OR REPLACE INTO orbit_measurements VALUES (?, ?, ?, ?, ?, ?)',
-      [row.id, row.record_date || '', row.height_cm != null && row.height_cm !== '' ? Number(row.height_cm) : null, row.weight_kg != null && row.weight_kg !== '' ? Number(row.weight_kg) : null, row.note || '', row.updated_at],
+      [...buckets.measurement.values()].map((row) => [
+        row.id, row.record_date || '',
+        row.height_cm != null && row.height_cm !== '' ? Number(row.height_cm) : null,
+        row.weight_kg != null && row.weight_kg !== '' ? Number(row.weight_kg) : null,
+        row.note || '', row.updated_at,
+      ]),
     );
-  }
-  for (const row of buckets.medical.values()) {
-    db.run(
+    runBatch(
+      db,
       'INSERT OR REPLACE INTO orbit_medical VALUES (?, ?, ?, ?, ?, ?, ?)',
-      [row.id, row.record_date || '', row.record_type || '', row.item || '', row.clinic || '', row.note || '', row.updated_at],
+      [...buckets.medical.values()].map((row) => [
+        row.id, row.record_date || '', row.record_type || '', row.item || '',
+        row.clinic || '', row.note || '', row.updated_at,
+      ]),
     );
-  }
-  for (const row of buckets.journal.values()) {
-    db.run(
+    runBatch(
+      db,
       'INSERT OR REPLACE INTO orbit_journal VALUES (?, ?, ?, ?, ?, ?)',
-      [row.id, row.record_date || '', row.entry_type || '里程碑', row.title || '', row.content || '', row.updated_at],
+      [...buckets.journal.values()].map((row) => [
+        row.id, row.record_date || '', row.entry_type || '里程碑',
+        row.title || '', row.content || '', row.updated_at,
+      ]),
     );
-  }
-  for (const [k, row] of buckets.education_meta) {
-    db.run('INSERT OR REPLACE INTO orbit_education_meta VALUES (?, ?, ?)', [k, String(row.value ?? ''), row.updated_at]);
-  }
-  for (const row of buckets.school.values()) {
-    db.run(
+    runBatch(
+      db,
+      'INSERT OR REPLACE INTO orbit_education_meta VALUES (?, ?, ?)',
+      [...buckets.education_meta].map(([k, row]) => [k, String(row.value ?? ''), row.updated_at]),
+    );
+    runBatch(
+      db,
       'INSERT OR REPLACE INTO orbit_schools VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [row.id, row.city || '', row.name || '', row.school_type || '', row.stage || '', row.area || '', row.status || '', row.note || '', row.updated_at],
+      [...buckets.school.values()].map((row) => [
+        row.id, row.city || '', row.name || '', row.school_type || '', row.stage || '',
+        row.area || '', row.status || '', row.note || '', row.updated_at,
+      ]),
     );
+    db.run('COMMIT');
+  } catch (err) {
+    db.run('ROLLBACK');
+    throw err;
   }
   return db;
 }

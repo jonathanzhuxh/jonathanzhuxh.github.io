@@ -24,7 +24,9 @@ export function encode(bytes) {
 export function decode(value) {
   if (typeof value !== 'string' || !/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('Invalid encoding');
   const bytes = atob(value.replaceAll('-', '+').replaceAll('_', '/'));
-  return Uint8Array.from(bytes, (char) => char.charCodeAt(0));
+  const out = new Uint8Array(bytes.length);
+  for (let i = 0; i < bytes.length; i += 1) out[i] = bytes.charCodeAt(i);
+  return out;
 }
 
 async function importKey(bytes) {
