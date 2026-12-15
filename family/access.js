@@ -1,7 +1,7 @@
 import { accessPath, continueTo, safeRoute } from './routes.js?v=1';
-import { readSession, saveSession } from './session.js?v=1';
+import { readSession, saveSession } from './session.js?v=2';
 import {
-  createFamilyVault, decode, listAllPasskeys, MAX_VAULT_LENGTH, MEMBERS,
+  createFamilyVault, decode, listAllPasskeys, MAX_VAULT_LENGTH,
   parseVault, random, unlockPasskey, unlockPassword, verifyContentKey,
 } from './vault.js?v=1';
 import { fingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
@@ -10,7 +10,6 @@ const el = (id) => document.getElementById(id);
 const recovery = document.documentElement.dataset.access === 'recovery';
 const next = safeRoute(new URLSearchParams(location.search).get('next'));
 const canUsePasskey = Boolean(window.PublicKeyCredential && navigator.credentials);
-const LAST_MEMBER_KEY = 'jz:family:last-member';
 
 const form = el('credentials');
 const setupForm = el('setup-form');
@@ -21,14 +20,6 @@ const rememberInput = el('remember-device');
 let vault = null;
 let base = null;
 let busy = false;
-let selectedMember = (() => {
-  try {
-    const saved = localStorage.getItem(LAST_MEMBER_KEY);
-    return MEMBERS.includes(saved) ? saved : 'Z';
-  } catch {
-    return 'Z';
-  }
-})();
 
 function report(message, error = false) {
   const feedback = el('access-status');
@@ -46,16 +37,6 @@ function showLogin(show) {
   el('login-footer').hidden = !show;
 }
 
-function setMember(member) {
-  if (!MEMBERS.includes(member)) return;
-  selectedMember = member;
-  try { localStorage.setItem(LAST_MEMBER_KEY, member); } catch {}
-  for (const btn of document.querySelectorAll('[data-member-choice]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.memberChoice === member));
-  }
-  updatePasskeyButton();
-}
-
 function updatePasskeyButton() {
   const btn = el('passkey-unlock');
   if (!btn) return;
@@ -66,7 +47,6 @@ function updatePasskeyButton() {
 function configureForm() {
   if (form) form.hidden = false;
   if (setupForm) setupForm.hidden = true;
-  setMember(selectedMember);
   updatePasskeyButton();
 }
 
@@ -74,8 +54,8 @@ async function enter(opened, targetRoute = next) {
   try {
     showLogin(false);
     const remember = Boolean(rememberInput?.checked);
-    await saveSession(opened.rawKey, opened.member, { remember });
-    try { localStorage.setItem(LAST_MEMBER_KEY, opened.member); } catch {}
+    const username = opened.contents?.members?.[opened.member]?.username || '';
+    await saveSession(opened.rawKey, opened.member, { remember, username });
     saveLocalVault(vault, base);
     continueTo(targetRoute);
   } finally {
@@ -100,10 +80,6 @@ async function run(action, failure) {
   }
 }
 
-for (const btn of document.querySelectorAll('[data-member-choice]')) {
-  btn.addEventListener('click', () => setMember(btn.dataset.memberChoice));
-}
-
 form?.addEventListener('submit', (event) => {
   event.preventDefault();
   const name = nameInput.value.normalize('NFC').trim();
@@ -111,12 +87,12 @@ form?.addEventListener('submit', (event) => {
   run(async () => {
     try {
       if (!vault) return;
-      const opened = await unlockPassword(vault, name, password, selectedMember);
+      const opened = await unlockPassword(vault, name, password);
       await enter(opened);
     } finally {
       passwordInput.value = '';
     }
-  }, '无法解锁。请检查成员、用户名、密码和浏览器存储权限。');
+  }, '无法解锁。请检查用户名、密码和浏览器存储权限。');
 });
 
 setupForm?.addEventListener('submit', (event) => {
@@ -137,14 +113,12 @@ setupForm?.addEventListener('submit', (event) => {
       el('setup-z-pass').value = '';
       el('setup-s-pass').value = '';
     }
-  }, '创建失败。请确认 Z 和 S 的用户名有效，且密码均不少于 10 个字符。');
+  }, '创建失败。请确认两位成员的用户名有效，且密码均不少于 10 个字符。');
 });
 
 el('passkey-unlock')?.addEventListener('click', () => {
-  const all = listAllPasskeys(vault);
-  if (!all.length) return;
-  const mine = all.filter((p) => p.member === selectedMember);
-  const candidates = mine.length ? mine : all;
+  const candidates = listAllPasskeys(vault);
+  if (!candidates.length) return;
   const evalByCredential = {};
   for (const pk of candidates) {
     evalByCredential[pk.id] = { first: decode(pk.salt) };
@@ -170,7 +144,7 @@ el('passkey-unlock')?.addEventListener('click', () => {
     } finally {
       output.fill(0);
     }
-  }, '无法用通行密钥解锁，请确认当前所选成员或改用密码登录。');
+  }, '无法用通行密钥解锁，请改用密码登录。');
 });
 
 el('start-setup')?.addEventListener('click', () => {
@@ -190,7 +164,7 @@ el('import-file')?.addEventListener('change', (event) => {
     if (el('start-setup')) el('start-setup').hidden = true;
     configureForm();
     nameInput?.focus();
-  }, '无法打开这个家庭加密档案（请确认是 /family/vault.json）。');
+  }, '无法打开这个加密档案（请确认是 /family/vault.json）。');
 });
 
 async function init() {
@@ -211,7 +185,7 @@ async function init() {
   }
   if (!vault) {
     showLogin(true);
-    report('尚未创建家庭加密档案。请前往下方「档案初始化 / 恢复」为 Z 和 S 创建双人档案。', true);
+    report('尚未创建加密档案。请前往下方「档案初始化 / 恢复」完成首次创建。', true);
     return;
   }
   const saved = await readSession();

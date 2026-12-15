@@ -7,7 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#b45309">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>家庭空间 · Z &amp; S</title>
+  <title>Family Space</title>
   <link rel="icon" type="image/svg+xml" href="./assets/family-icon.svg">
   <link rel="apple-touch-icon" href="./assets/family-icon.svg">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -17,12 +17,12 @@
   <link rel="stylesheet" href="../assets/home.css?v=4">
   <link rel="stylesheet" href="./style.css?v=1">
   <link rel="stylesheet" href="./family-shell.css?v=1">
-  <script type="module" src="./app.js?v=1"></script>
+  <script type="module" src="./app.js?v=2"></script>
 </head>
 <body class="family-project family-theme">
   <main class="outer">
     <p id="space-loading" class="family-loading project-shell-loading" role="status">加载中</p>
-    <noscript>请启用 JavaScript，再前往<a href="/family/login/">家庭登录</a>。</noscript>
+    <noscript>请启用 JavaScript，再前往<a href="/family/login/">登录</a>。</noscript>
     <header id="space-header" class="profile-header" hidden>
       <div class="family-avatar" aria-hidden="true">
         <svg viewBox="0 0 192 192" fill="none">
@@ -33,10 +33,10 @@
         </svg>
       </div>
       <div class="profile-meta">
-        <h1 class="identity-name">家庭空间 <em>Z &amp; S</em></h1>
+        <h1 class="identity-name">Family <em>Space</em></h1>
         <div class="identity-title"><span id="member-badge" class="member-badge">当前成员</span></div>
       </div>
-      <nav id="family-nav" class="family-nav family-header-nav" aria-label="家庭空间" hidden>
+      <nav id="family-nav" class="family-nav family-header-nav" aria-label="Family Space" hidden>
         <button id="lock" class="text-button" type="button">锁定</button>
       </nav>
     </header>
@@ -46,13 +46,13 @@
         <div class="grid family-card-grid">
           <a class="proj-card" href="/family/settings/">
             <div class="proj-body">
-              <h3 class="proj-title">账号与同步设置</h3>
-              <p class="proj-desc">管理 Z / S 双人密码、通行密钥与 meta_family 回写令牌。</p>
+              <h3 class="proj-title">账户管理</h3>
+              <p class="proj-desc">个人资料与密码管理</p>
             </div>
-            <div class="proj-footer"><span class="proj-fullname">打开设置</span><span class="proj-arrow" aria-hidden="true">→</span></div>
+            <div class="proj-footer"><span class="proj-fullname">打开账户管理</span><span class="proj-arrow" aria-hidden="true">→</span></div>
           </a>
         </div>
-        <p id="pending-changes" class="muted vault-notice" hidden>有未上传的家庭档案更改。<a href="/family/settings/">前往设置下载上传</a></p>
+        <p id="pending-changes" class="muted vault-notice" hidden>有未上传的家庭档案更改。<a href="/family/settings/">前往账户管理下载上传</a></p>
       </section>
 
       <section class="section-group">
@@ -64,21 +64,21 @@
           <a class="proj-card" href="/app_family_finance/">
             <div class="proj-body">
               <h3 class="proj-title">Family Finance</h3>
-              <p class="proj-desc">Z &amp; S 双人极速记账、多币种净资产、月度预算与 SQLite 账本。</p>
+              <p class="proj-desc">家庭账本与财务仪表盘</p>
             </div>
             <div class="proj-footer"><span class="proj-fullname">打开 Family Finance</span><span class="proj-arrow" aria-hidden="true">→</span></div>
           </a>
           <a class="proj-card" href="/app_family_storage/">
             <div class="proj-body">
               <h3 class="proj-title">Family Storage</h3>
-              <p class="proj-desc">家庭日用品库存管理与低库存补货清单。</p>
+              <p class="proj-desc">家庭日用品库存管理</p>
             </div>
             <div class="proj-footer"><span class="proj-fullname">打开 Family Storage</span><span class="proj-arrow" aria-hidden="true">→</span></div>
           </a>
           <a class="proj-card" href="/app_little_orbit/">
             <div class="proj-body">
               <h3 class="proj-title">Little Orbit</h3>
-              <p class="proj-desc">孩子成长轨迹、体格健康档案、双城升学与待办看板。</p>
+              <p class="proj-desc">孩子成长轨迹与待办事项</p>
             </div>
             <div class="proj-footer"><span class="proj-fullname">打开 Little Orbit</span><span class="proj-arrow" aria-hidden="true">→</span></div>
           </a>

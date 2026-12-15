@@ -7,14 +7,14 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#b45309">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
-  <title>账号与同步设置 · 家庭空间</title>
+  <title>账户管理 · Family Space</title>
   <link rel="icon" type="image/svg+xml" href="/family/assets/family-icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/home.css?v=4">
   <link rel="stylesheet" href="/family/style.css?v=1">
-  <script type="module" src="/family/settings.js?v=1"></script>
+  <script type="module" src="/family/settings.js?v=2"></script>
 </head>
 <body class="family-theme">
   <main class="outer">
@@ -28,21 +28,21 @@
         </svg>
       </div>
       <div class="profile-meta">
-        <h1 class="identity-name">家庭空间 <em>设置</em></h1>
+        <h1 class="identity-name">Family <em>Space</em></h1>
         <div class="identity-title"><span id="member-badge" class="member-badge">当前成员</span></div>
       </div>
-      <nav id="family-nav" class="family-nav family-header-nav" aria-label="设置导航" hidden>
-        <a href="/family/">返回家庭主页</a>
+      <nav id="family-nav" class="family-nav family-header-nav" aria-label="账户管理导航" hidden>
+        <a href="/family/">返回 Family Space</a>
         <button id="lock" class="text-button" type="button">锁定</button>
       </nav>
     </header>
 
     <p id="status" class="feedback" role="status" hidden></p>
-    <noscript>请启用 JavaScript，再前往<a href="/family/login/?next=settings">家庭登录</a>。</noscript>
+    <noscript>请启用 JavaScript，再前往<a href="/family/login/?next=settings">登录</a>。</noscript>
 
     <section id="settings" class="section-group" hidden>
       <div class="group-header">
-        <h2 class="group-label">账号、通行密钥与数据同步</h2>
+        <h2 class="group-label">账户管理</h2>
         <div class="group-rule" aria-hidden="true"></div>
       </div>
       <div class="grid settings-grid">
@@ -69,7 +69,7 @@
         </section>
 
         <section class="settings-panel">
-          <h3 class="proj-title">meta_family 家庭数据回写令牌</h3>
+          <h3 class="proj-title">meta_family 数据回写令牌</h3>
           <p class="muted">Family Finance、Family Storage、Little Orbit 共用这 1 个 Fine-Grained PAT。遵循最小权限，只需勾选私有仓库 <code>meta_family</code> 的 <code>Contents: Read and write</code>（不授权 <code>meta_obsidian</code>）。</p>
           <p id="write-token-state" class="token-state">正在检查回写令牌状态…</p>
           <form id="write-token-form">
@@ -82,7 +82,7 @@
               <button id="download-write-token" class="family-button" type="button" hidden>下载 write-token.enc.json</button>
             </div>
           </form>
-          <p id="write-token-upload-note" class="muted vault-notice" hidden>请下载 <code>write-token.enc.json</code> 并上传至 <a href="https://github.com/jonathanzhuxh/jonathanzhuxh.github.io/upload/main/family" target="_blank" rel="noopener noreferrer">主站 family/ 目录</a>，之后 Z 和 S 的所有手机均会自动免配共享。</p>
+          <p id="write-token-upload-note" class="muted vault-notice" hidden>请下载 <code>write-token.enc.json</code> 并上传至 <a href="https://github.com/jonathanzhuxh/jonathanzhuxh.github.io/upload/main/family" target="_blank" rel="noopener noreferrer">主站 family/ 目录</a>，之后双方所有手机均会自动免配共享。</p>
         </section>
 
         <section class="settings-panel">
@@ -98,7 +98,7 @@
         </section>
 
         <section class="settings-panel">
-          <h3 class="proj-title">家庭加密档案（vault.json）</h3>
+          <h3 class="proj-title">加密档案（vault.json）</h3>
           <p class="muted">创建档案、修改密码或增删通行密钥后，下载新版 <code>vault.json</code> 并上传至主站 <code>family/</code> 目录，以同步至双方所有设备。</p>
           <button id="download" class="family-button primary" type="button">下载 vault.json</button>
           <p id="publish-note" class="muted vault-notice" hidden>有未上传的本地更改，请下载新版 <code>vault.json</code> 上传至 <a href="https://github.com/jonathanzhuxh/jonathanzhuxh.github.io/upload/main/family" target="_blank" rel="noopener noreferrer">主站 family/ 目录</a>。</p>
@@ -106,7 +106,7 @@
       </div>
     </section>
 
-    <footer class="site-footer"><a class="private-space-link" href="/family/">返回家庭主页</a></footer>
+    <footer class="site-footer"><a class="private-space-link" href="/family/">返回 Family Space</a></footer>
   </main>
 </body>
 </html>

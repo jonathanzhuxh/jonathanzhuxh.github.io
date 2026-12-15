@@ -3,7 +3,8 @@
 // 2. Trusted-device localStorage (30-day rolling expiry for daily mobile PWA use)
 // Completely isolated from /private/session.js.
 
-import { decode, encode, MEMBERS, random } from './vault.js?v=1';
+import { decode, encode, MEMBERS, random, unlockWithContentKey } from './vault.js?v=1';
+import { readLocalVault, readPublishedVault } from './vault-store.js?v=1';
 
 const STORAGE_KEY = 'jz-family-session-v1';
 const IDB_NAME = 'jonathan-family-session';
@@ -56,13 +57,14 @@ function parameters(iv, expires, member, persistent) {
   };
 }
 
-export async function saveSession(rawKey, member, { remember = false } = {}) {
+export async function saveSession(rawKey, member, { remember = false, username = '' } = {}) {
   if (rawKey.length !== 32) throw new Error('Invalid family content key');
   if (!MEMBERS.includes(member)) throw new Error('Invalid family member');
   clearSession();
   const duration = remember ? TRUSTED_DURATION : SHORT_DURATION;
   const expires = Date.now() + duration;
   const iv = random(12);
+  const cleanUser = String(username || '').trim();
   const box = await crypto.subtle.encrypt(
     parameters(iv, expires, member, remember),
     await wrappingKey(true),
@@ -70,6 +72,7 @@ export async function saveSession(rawKey, member, { remember = false } = {}) {
   );
   const payload = JSON.stringify({
     member,
+    username: cleanUser,
     persistent: Boolean(remember),
     expires,
     iv: encode(iv),
@@ -77,7 +80,7 @@ export async function saveSession(rawKey, member, { remember = false } = {}) {
   });
   const target = remember ? localStorage : sessionStorage;
   target.setItem(STORAGE_KEY, payload);
-  return { expires, member, persistent: Boolean(remember) };
+  return { expires, member, username: cleanUser, persistent: Boolean(remember) };
 }
 
 function readRawRecord() {
@@ -90,6 +93,22 @@ function readRawRecord() {
     if (l) return { record: JSON.parse(l), persistent: true };
   } catch {}
   return null;
+}
+
+async function resolveUsernameFromVault(rawKey, member) {
+  try {
+    const local = readLocalVault();
+    const vault = local?.vault || await readPublishedVault();
+    if (!vault) return '';
+    const opened = await unlockWithContentKey(vault, rawKey.slice(), member);
+    try {
+      return String(opened.contents?.members?.[member]?.username || '').trim();
+    } finally {
+      opened.rawKey.fill(0);
+    }
+  } catch {
+    return '';
+  }
 }
 
 export async function readSession({ renewTrusted = true } = {}) {
@@ -115,12 +134,24 @@ export async function readSession({ renewTrusted = true } = {}) {
       rawKey.fill(0);
       throw new Error('Invalid family content key');
     }
+
+    let username = typeof record.username === 'string' ? record.username.trim() : '';
+    if (!username) {
+      username = await resolveUsernameFromVault(rawKey, member);
+      if (username) {
+        try {
+          const target = persistent ? localStorage : sessionStorage;
+          target.setItem(STORAGE_KEY, JSON.stringify({ ...record, username }));
+        } catch {}
+      }
+    }
+
     // Sliding refresh when trusted-device session has < 20 days remaining
     if (persistent && renewTrusted && (expires - Date.now()) < (20 * 24 * 60 * 60 * 1000)) {
-      const next = await saveSession(rawKey, member, { remember: true });
-      return { rawKey, member, expires: next.expires, persistent: true };
+      const next = await saveSession(rawKey, member, { remember: true, username });
+      return { rawKey, member, username, expires: next.expires, persistent: true };
     }
-    return { rawKey, member, expires, persistent };
+    return { rawKey, member, username, expires, persistent };
   } catch {
     clearSession();
     return null;

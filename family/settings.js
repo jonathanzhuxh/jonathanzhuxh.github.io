@@ -3,7 +3,7 @@ import {
   unlockWithContentKey, updateMemberCredentials,
 } from './vault.js?v=1';
 import { accessPath } from './routes.js?v=1';
-import { clearSession, readSession } from './session.js?v=1';
+import { clearSession, readSession } from './session.js?v=2';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
 import {
   clearFamilyWriteToken, deriveFamilyTokenKey, downloadJson,
@@ -70,15 +70,20 @@ function renderWriteToken() {
   if (noteEl) noteEl.hidden = !pendingWriteTokenBox;
 }
 
+function displayNameFor(member) {
+  return session?.contents?.members?.[member]?.username || member;
+}
+
 function renderPasskeys() {
   const listEl = el('passkey-list');
   const stateEl = el('passkey-state');
   if (!listEl || !stateEl || !session || !vault) return;
+  const myName = displayNameFor(session.member);
   const userSlot = vault.users.find((u) => u.member === session.member);
   const pks = userSlot?.passkeys || [];
   stateEl.textContent = pks.length
-    ? `成员 ${session.member} 已绑定 ${pks.length} 个通行密钥（FaceID / 指纹）。`
-    : `成员 ${session.member} 尚未绑定通行密钥。`;
+    ? `${myName} 已绑定 ${pks.length} 个通行密钥（FaceID / 指纹）。`
+    : `${myName} 尚未绑定通行密钥。`;
 
   listEl.replaceChildren();
   for (const pk of pks) {
@@ -87,7 +92,7 @@ function renderPasskeys() {
     const meta = document.createElement('div');
     meta.className = 'passkey-meta';
     const strong = document.createElement('strong');
-    strong.textContent = pk.label || `${session.member} 设备`;
+    strong.textContent = pk.label || `${myName} 设备`;
     const sub = document.createElement('span');
     sub.textContent = pk.createdAt ? `添加于 ${pk.createdAt}` : '已绑定';
     meta.append(strong, sub);
@@ -98,7 +103,7 @@ function renderPasskeys() {
     removeBtn.textContent = '移除';
     removeBtn.addEventListener('click', () => {
       if (busy) return;
-      if (!window.confirm(`移除通行密钥「${pk.label || session.member}」？`)) return;
+      if (!window.confirm(`移除通行密钥「${pk.label || myName}」？`)) return;
       vault = removeMemberPasskey(vault, session.member, pk.id);
       const saved = saveLocal();
       render();
@@ -109,7 +114,7 @@ function renderPasskeys() {
     listEl.append(li);
   }
   el('enroll').hidden = !canUsePasskey;
-  el('enroll').textContent = pendingPasskey ? '完成通行密钥绑定' : `为 ${session.member} 添加本机通行密钥`;
+  el('enroll').textContent = pendingPasskey ? '完成通行密钥绑定' : `为 ${myName} 添加本机通行密钥`;
 }
 
 function render() {
@@ -118,15 +123,15 @@ function render() {
   el('settings').hidden = !unlocked;
   if (!unlocked) return;
 
-  const myName = session.contents.members?.[session.member]?.username ?? '';
+  const myName = displayNameFor(session.member);
   const partner = otherMember();
-  const partnerName = session.contents.members?.[partner]?.username ?? '';
+  const partnerName = displayNameFor(partner);
 
-  el('member-badge').textContent = `当前成员：${session.member} · ${sessionPersistent ? '本机已记住 30 天' : '标准会话'}`;
-  el('account-name').value = myName;
-  el('own-password-title').textContent = `修改我的密码（${session.member}）`;
-  el('partner-title').textContent = `管理成员 ${partner} 账号`;
-  el('partner-username').value = partnerName;
+  el('member-badge').textContent = `当前成员：${myName} · ${sessionPersistent ? '本机已记住 30 天' : '标准会话'}`;
+  el('account-name').value = session.contents.members?.[session.member]?.username ?? '';
+  el('own-password-title').textContent = `修改我的密码（${myName}）`;
+  el('partner-title').textContent = `管理成员 ${partnerName} 账号`;
+  el('partner-username').value = session.contents.members?.[partner]?.username ?? '';
   el('publish-note').hidden = !hasLocalChanges();
   renderPasskeys();
   renderWriteToken();
@@ -212,7 +217,8 @@ function evaluatePasskey(id, salt) {
 el('enroll')?.addEventListener('click', () => {
   run(async (started) => {
     if (!session || !vault) return;
-    const label = (el('passkey-label')?.value || '').trim() || `${session.member} 设备`;
+    const myName = displayNameFor(session.member);
+    const label = (el('passkey-label')?.value || '').trim() || `${myName} 设备`;
     let output;
     if (!pendingPasskey) {
       const salt = random(32);
@@ -220,8 +226,8 @@ el('enroll')?.addEventListener('click', () => {
       const credential = await navigator.credentials.create({
         publicKey: {
           challenge: random(32),
-          rp: { name: '家庭空间 · Z & S' },
-          user: { id: random(32), name: `${session.member} (${myUser})`, displayName: `${session.member} · ${label}` },
+          rp: { name: 'Family Space' },
+          user: { id: random(32), name: myUser, displayName: `${myName} · ${label}` },
           pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
           authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' },
           attestation: 'none',

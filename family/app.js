@@ -1,6 +1,6 @@
 import { unlockWithContentKey } from './vault.js?v=1';
 import { accessPath, FAMILY_APPS, safeRoute } from './routes.js?v=1';
-import { clearSession, readSession } from './session.js?v=1';
+import { clearSession, readSession } from './session.js?v=2';
 import { fingerprint as archiveFingerprint, readLocalVault, readPublishedVault, saveLocalVault } from './vault-store.js?v=1';
 
 const el = (id) => document.getElementById(id);
@@ -30,7 +30,8 @@ function render() {
   el('dashboard').hidden = !unlocked;
   el('pending-changes').hidden = !unlocked || !hasLocalChanges();
   if (unlocked && el('member-badge')) {
-    el('member-badge').textContent = `当前成员：${session.member}`;
+    const displayName = session.contents?.members?.[session.member]?.username || session.member;
+    el('member-badge').textContent = `当前成员：${displayName}`;
   }
 }
 

@@ -1,5 +1,5 @@
 // Network-First static shell SW for /family/ (strictly excludes /private/, vaults, keys, enc files, and cross-origin APIs).
-const CACHE = 'family-hub-shell-v1';
+const CACHE = 'family-hub-shell-v2';
 const SHELL = [
   './',
   './index.html',
