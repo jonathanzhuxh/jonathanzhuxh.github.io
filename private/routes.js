@@ -1,3 +1,5 @@
+import { createRouter } from '/shared/routes-core.js?v=1';
+
 export const PROJECTS = new Map([
   ['private-memory', '/app_private_memory/'],
   ['career', '/app_career_studio/'],
@@ -5,20 +7,10 @@ export const PROJECTS = new Map([
   ['eps', '/project_eps/'],
 ]);
 
-function destination(route) {
-  return PROJECTS.get(route) ?? (route === 'settings' ? '/private/settings/' : '/private/');
-}
-
-export function safeRoute(route) {
-  return PROJECTS.has(route) || route === 'settings' ? route : '';
-}
-
-export function accessPath(route, recovery = false) {
-  const path = recovery ? '/private/recovery/' : '/private/login/';
-  const next = safeRoute(route);
-  return next ? path + '?next=' + next : path;
-}
-
-export function continueTo(route) {
-  location.replace(destination(safeRoute(route)));
-}
+export const { safeRoute, accessPath, continueTo } = createRouter({
+  apps: PROJECTS,
+  basePath: '/private/',
+  loginPath: '/private/login/',
+  recoveryPath: '/private/recovery/',
+  settingsPath: '/private/settings/',
+});
