@@ -1,0 +1,3142 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRRA — China Regulatory Reporting Automation | Jonathan Zhu</title>
+  <meta name="description" content="Interactive case study in sustainable digitalisation: rebuilding a global bank's China regulatory reporting infrastructure into a 3+6 data model and 50+ low-code pipelines." />
+  <link rel="canonical" href="https://jonathanzhuxh.github.io/projects/crra/deep-dive.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="CRRA — China Regulatory Reporting Automation | Jonathan Zhu" />
+  <meta property="og:description" content="Interactive case study: how 900+ regulatory reports across NFRA and PBOC were automated in 3 months with zero handover disruption." />
+  <meta property="og:url" content="https://jonathanzhuxh.github.io/projects/crra/deep-dive.html" />
+  <meta property="og:image" content="https://jonathanzhuxh.github.io/assets/avatar.jpg" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="CRRA — Jonathan Zhu" />
+  <meta name="twitter:description" content="Interactive case study: rebuilding a global bank's China regulatory reporting infrastructure." />
+  <meta name="twitter:image" content="https://jonathanzhuxh.github.io/assets/avatar.jpg" />
+  <link rel="icon" type="image/svg+xml" href="https://jonathanzhuxh.github.io/assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet" />
+  <script src="/assets/case-study.js?v=1"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:            #f8fafc;
+      --surface:       #ffffff;
+      --surface-muted: #f1f5f9;
+      --border:        #e2e8f0;
+      --border-strong: #cbd5e1;
+      --muted:         #64748b;
+      --body:          #334155;
+      --heading:       #0f172a;
+      --accent:        #2563eb;
+      --accent-hover:  #1d4ed8;
+      --accent-soft:   #eff6ff;
+      --accent2:       #0f766e;
+      --accent2-soft:  #f0fdfa;
+      --green:         #059669;
+      --green-soft:    #ecfdf5;
+      --amber:         #d97706;
+      --amber-soft:    #fffbeb;
+      --rose:          #e11d48;
+      --rose-soft:     #fff1f2;
+      --shadow-sm:     0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+      --shadow-md:     0 4px 16px rgba(15, 23, 42, 0.06), 0 1px 4px rgba(15, 23, 42, 0.04);
+      --shadow-hover:  0 10px 26px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --font-display:  'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-sans:     'Inter', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono:     'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --header-bg:     rgba(248, 250, 252, 0.92);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    /* Bilingual visibility */
+    html[data-lang="en"] .i18n-zh { display: none !important; }
+    html[data-lang="zh"] .i18n-en { display: none !important; }
+
+    body {
+      background: var(--bg);
+      color: var(--body);
+      font-family: var(--font-sans);
+      font-weight: 400;
+      line-height: 1.78;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Ambient subtle backdrop */
+    .glow-top {
+      position: fixed; top: -220px; left: 20%; width: 760px; height: 760px;
+      background: radial-gradient(ellipse, rgba(37, 99, 235, 0.045) 0%, transparent 65%);
+      pointer-events: none; z-index: 0;
+    }
+    .glow-right {
+      position: fixed; bottom: 0; right: -12%; width: 560px; height: 560px;
+      background: radial-gradient(ellipse, rgba(15, 118, 110, 0.035) 0%, transparent 65%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── Top Nav & Mobile Subnav ── */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .top-nav {
+      padding: 14px 36px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+    }
+    .nav-back {
+      display: inline-flex; align-items: center; gap: 8px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      transition: color 0.2s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .nav-back:hover { color: var(--accent); }
+    .nav-back svg { width: 14px; height: 14px; }
+
+    .nav-links {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .nav-link {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 7px;
+      transition: color 0.2s, background 0.2s;
+    }
+    .nav-link:hover {
+      color: var(--heading);
+      background: var(--surface-muted);
+    }
+
+    .mobile-subnav { display: none; }
+    @media (max-width: 820px) {
+      .top-nav {
+        padding: 12px 16px;
+        gap: 8px;
+        flex-wrap: nowrap;
+      }
+      .nav-links { display: none; }
+      .nav-back, .lang-toggle {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+      }
+      .mobile-subnav {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        background: var(--header-bg);
+        border-bottom: 1px solid var(--border);
+      }
+      .mobile-subnav::-webkit-scrollbar { display: none; }
+      .subnav-pill {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 14px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--body);
+        text-decoration: none;
+        font-size: 13.5px;
+        font-weight: 500;
+        line-height: 1.3;
+        white-space: nowrap;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+      .subnav-pill:hover {
+        color: var(--heading);
+        background: var(--surface-muted);
+      }
+      .subnav-pill.active,
+      .subnav-pill.active:hover {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+        font-weight: 600;
+      }
+    }
+
+    .nav-right {
+      display: flex; align-items: center; gap: 10px;
+      flex-shrink: 0;
+    }
+    .lang-toggle {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      color: var(--body);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+    }
+    .lang-toggle:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* ── Containers ── */
+    .page {
+      position: relative; z-index: 1;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 0 32px 100px;
+    }
+    @media (max-width: 640px) {
+      .page { padding: 0 18px 80px; }
+    }
+    .prose { max-width: 760px; }
+
+    /* ── Hero ── */
+    .hero {
+      padding-top: 52px;
+      padding-bottom: 56px;
+      border-bottom: 1px solid var(--border);
+    }
+    @media (max-width: 820px) {
+      .hero { padding-top: 36px; }
+    }
+    .hero-eyebrow {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .hero-eyebrow::after {
+      content: ''; width: 64px; height: 1px;
+      background: linear-gradient(to right, rgba(37, 99, 235, 0.45), transparent);
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.15rem, 5vw, 3.35rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      color: var(--heading);
+      margin-bottom: 18px;
+      max-width: 820px;
+    }
+    .hero-title em { font-style: normal; color: var(--accent); }
+
+    .hero-lead {
+      font-size: 17px;
+      line-height: 1.75;
+      color: var(--body);
+      max-width: 720px;
+      margin-bottom: 28px;
+    }
+    .hero-lead strong { color: var(--heading); font-weight: 600; }
+
+    /* Hero KPI Strip */
+    .hero-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 760px) {
+      .hero-kpis { grid-template-columns: repeat(2, 1fr); }
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-val {
+      font-family: var(--font-display);
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: var(--heading);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      margin-bottom: 5px;
+    }
+    .kpi-val span { color: var(--accent); font-size: 1.15rem; font-weight: 700; }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    /* Role & Scope Bar */
+    .meta-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    @media (max-width: 820px) {
+      .meta-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 480px) {
+      .meta-strip { grid-template-columns: 1fr; }
+    }
+    .meta-item-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .meta-item-val {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--heading);
+      line-height: 1.45;
+    }
+
+    .disclaimer-note {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* ── Sections ── */
+    section {
+      padding: 64px 0;
+      border-bottom: 1px solid var(--border);
+      scroll-margin-top: 76px;
+    }
+    @media (max-width: 820px) {
+      section { scroll-margin-top: 136px; }
+    }
+    section:last-of-type { border-bottom: none; }
+
+    .section-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-bottom: 12px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-tag .num {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 3.2vw, 2.15rem);
+      font-weight: 700;
+      color: var(--heading);
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      margin-bottom: 14px;
+    }
+    .section-title em { font-style: normal; color: var(--accent); }
+    .section-intro {
+      font-size: 15.5px;
+      color: var(--body);
+      max-width: 740px;
+      margin-bottom: 28px;
+    }
+    p { margin-bottom: 14px; font-size: 15px; }
+    p:last-child { margin-bottom: 0; }
+    strong { color: var(--heading); font-weight: 600; }
+
+    /* Plain-English Context Callout */
+    .context-box {
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin-bottom: 28px;
+      display: flex; gap: 14px; align-items: flex-start;
+    }
+    .context-badge {
+      flex-shrink: 0;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      margin-top: 2px;
+      letter-spacing: 0.04em;
+    }
+    .context-text {
+      font-size: 14px;
+      color: #1e3a8a;
+      line-height: 1.65;
+    }
+
+    /* ── 01. Before / After Interactive Comparison ── */
+    .tab-bar {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 16px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--heading);
+    }
+    .tab-btn.active {
+      background: var(--heading);
+      border-color: var(--heading);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .ba-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 760px) {
+      .ba-grid { grid-template-columns: 1fr; }
+    }
+    .ba-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .ba-card.before { border-top: 3px solid var(--rose); }
+    .ba-card.after  { border-top: 3px solid var(--green); }
+
+    .ba-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .ba-pill {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .ba-card.before .ba-pill { background: var(--rose-soft); color: #be123c; }
+    .ba-card.after  .ba-pill { background: var(--green-soft); color: #065f46; }
+    .ba-time {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .ba-steps {
+      list-style: none;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .ba-steps li {
+      display: flex; align-items: flex-start; gap: 10px;
+      font-size: 13.75px;
+      line-height: 1.55;
+      color: var(--body);
+      background: var(--bg);
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .ba-step-idx {
+      flex-shrink: 0;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+    .ba-card.before .ba-step-idx { background: #ffe4e6; color: #be123c; }
+    .ba-card.after  .ba-step-idx { background: #d1fae5; color: #065f46; }
+
+    .ba-verdict {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .ba-card.before .ba-verdict { color: #be123c; }
+    .ba-card.after  .ba-verdict { color: #047857; }
+
+    /* Pull quote */
+    .pull-quote {
+      border-left: 3px solid var(--accent);
+      background: var(--surface);
+      padding: 16px 22px;
+      margin: 26px 0 0;
+      border-radius: 0 10px 10px 0;
+      box-shadow: var(--shadow-sm);
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 1.05rem;
+      line-height: 1.55;
+      color: var(--heading);
+    }
+
+    /* ── 02. Interactive Architecture Flow Explorer ── */
+    .trace-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+      margin-bottom: 16px;
+    }
+    .trace-btns {
+      display: flex; gap: 8px; flex-wrap: wrap;
+    }
+    .trace-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--body);
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px;
+      transition: all 0.2s;
+    }
+    .trace-btn:hover { border-color: var(--border-strong); background: var(--surface-muted); }
+    .trace-btn .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .trace-btn.active-all   { background: var(--heading); color: #fff; border-color: var(--heading); }
+    .trace-btn.active-green { background: #ecfdf5; color: #065f46; border-color: #10b981; }
+    .trace-btn.active-red   { background: #fff1f2; color: #be123c; border-color: #f43f5e; }
+    .trace-btn.active-blue  { background: #eff6ff; color: #1e40af; border-color: #3b82f6; }
+
+    .trace-hint {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .arch-workspace {
+      display: grid;
+      grid-template-columns: 1.38fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .arch-workspace { grid-template-columns: 1fr; }
+    }
+
+    .svg-stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      overflow-x: auto;
+    }
+    .svg-stage svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      min-width: 540px;
+    }
+
+    /* Interactive SVG Node styling */
+    .svg-node {
+      cursor: pointer;
+      transition: opacity 0.25s, filter 0.2s;
+    }
+    .svg-node:focus-visible, .step:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .svg-node:hover rect.node-box {
+      filter: brightness(0.97);
+      stroke-width: 2;
+    }
+    .svg-node.selected rect.node-box {
+      stroke: #0f172a !important;
+      stroke-width: 2.4 !important;
+      filter: drop-shadow(0 3px 8px rgba(15, 23, 42, 0.14));
+    }
+    .svg-flow {
+      transition: opacity 0.25s, stroke-width 0.25s;
+    }
+    .svg-stage.dim-mode .svg-node:not(.in-trace),
+    .svg-stage.dim-mode .svg-flow:not(.in-trace) {
+      opacity: 0.22;
+    }
+    .svg-flow.animated-flow {
+      stroke-dasharray: 8 5;
+      animation: flowDash 1s linear infinite;
+      stroke-width: 2.8 !important;
+    }
+    @keyframes flowDash {
+      to { stroke-dashoffset: -26; }
+    }
+
+    .trace-banner {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 9px;
+      font-size: 12.75px;
+      line-height: 1.55;
+      background: var(--surface-muted);
+      color: var(--body);
+      border: 1px solid var(--border);
+    }
+    .trace-banner.mode-green { background: var(--green-soft); border-color: #a7f3d0; color: #065f46; }
+    .trace-banner.mode-red   { background: var(--rose-soft);  border-color: #fecdd3; color: #9f1239; }
+    .trace-banner.mode-blue  { background: var(--accent-soft); border-color: #bfdbfe; color: #1e40af; }
+
+    /* Node Inspector Drawer */
+    .inspector {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+      position: sticky;
+      top: 84px;
+    }
+    .inspector-kicker {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .inspector-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .inspector-title {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--heading);
+      margin-bottom: 14px;
+      line-height: 1.25;
+    }
+
+    .layer-card {
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+    .layer-card.plain {
+      background: #f8fafc;
+      border-left: 3px solid var(--accent);
+    }
+    .layer-card.deep {
+      background: #ffffff;
+      border-left: 3px solid var(--accent2);
+    }
+    .layer-card-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .layer-card.plain .layer-card-label { color: var(--accent); }
+    .layer-card.deep  .layer-card-label { color: var(--accent2); }
+    .layer-card p {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--body);
+      margin-bottom: 0;
+    }
+
+    .code-snippet {
+      margin-top: 12px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 9px;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.6;
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .code-snippet-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 12px;
+      margin-bottom: 5px;
+    }
+
+    /* ── 03. 3+6 Data Model Explorer ── */
+    .stress-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .stress-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--heading);
+    }
+    .stress-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .stress-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--body);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .stress-btn:hover { border-color: var(--border-strong); }
+    .stress-btn.active {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: #92400e;
+    }
+    .stress-btn.active.base {
+      background: var(--heading);
+      border-color: var(--heading);
+      color: #fff;
+    }
+
+    .stress-callout {
+      display: none;
+      margin-bottom: 18px;
+      padding: 13px 16px;
+      border-radius: 10px;
+      background: var(--amber-soft);
+      border: 1px solid #fcd34d;
+      color: #78350f;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+    .stress-callout.visible { display: block; }
+
+    .model-layout {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .model-layout { grid-template-columns: 1fr; }
+    }
+
+    .table-picker {
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .picker-group {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+    .picker-group-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .picker-group-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .picker-group.core  .picker-group-title { color: #065f46; }
+    .picker-group.amend .picker-group-title { color: #92400e; }
+    .picker-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+    }
+    .picker-group.core  .picker-badge { background: var(--green-soft); color: #047857; }
+    .picker-group.amend .picker-badge { background: var(--amber-soft); color: #b45309; }
+
+    .tbl-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin-bottom: 7px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      transition: all 0.18s;
+      font-family: var(--font-sans);
+    }
+    .tbl-btn:last-child { margin-bottom: 0; }
+    .tbl-btn:hover { border-color: var(--border-strong); background: #fff; }
+    .tbl-btn.active {
+      background: var(--heading);
+      border-color: var(--heading);
+      color: #fff;
+    }
+    .tbl-btn.highlight-impact {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.2);
+    }
+    .tbl-btn.highlight-safe {
+      border-color: #6ee7b7;
+      background: #f0fdf4;
+    }
+    .tbl-btn.active.highlight-impact,
+    .tbl-btn.active.highlight-safe {
+      background: var(--heading);
+      color: #fff;
+    }
+    .tbl-name {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .tbl-sub {
+      font-size: 11px;
+      opacity: 0.78;
+    }
+
+    .model-detail {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .md-header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .md-title {
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--heading);
+    }
+    .md-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .md-pill.core  { background: var(--green-soft); color: #065f46; }
+    .md-pill.amend { background: var(--amber-soft); color: #92400e; }
+
+    .md-desc {
+      font-size: 14.25px;
+      color: var(--body);
+      margin-bottom: 16px;
+      line-height: 1.7;
+    }
+    .md-why {
+      background: var(--surface-muted);
+      border-radius: 9px;
+      padding: 12px 14px;
+      font-size: 13.25px;
+      color: var(--body);
+      margin-bottom: 18px;
+    }
+
+    .sample-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+    }
+    table.sample-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: left;
+    }
+    table.sample-table th {
+      background: var(--surface-muted);
+      color: var(--heading);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    table.sample-table td {
+      padding: 8px 11px;
+      border-bottom: 1px solid var(--border);
+      color: var(--body);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      white-space: nowrap;
+    }
+    table.sample-table tr:last-child td { border-bottom: none; }
+    .pk-tag {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1e40af;
+      font-size: 9.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 4px;
+      font-weight: 700;
+    }
+    .fk-tag {
+      display: inline-block;
+      background: #d1fae5;
+      color: #065f46;
+      font-size: 9.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 4px;
+      font-weight: 700;
+    }
+
+    /* ── 04. Methodology & Trade-offs ── */
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 42px;
+    }
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .step:hover { border-color: var(--border-strong); }
+    .step.open { border-color: rgba(37, 99, 235, 0.5); box-shadow: var(--shadow-md); }
+
+    .step-header {
+      display: flex; align-items: center; gap: 14px;
+      padding: 16px 20px;
+    }
+    .step-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .step-title-text {
+      flex: 1;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--heading);
+    }
+    .step-chevron {
+      color: var(--muted);
+      font-size: 11px;
+      transition: transform 0.25s, color 0.2s;
+    }
+    .step.open .step-chevron { transform: rotate(180deg); color: var(--accent); }
+
+    .step-body {
+      display: none;
+      padding: 14px 20px 20px 62px;
+      font-size: 14px;
+      color: var(--body);
+      line-height: 1.72;
+      border-top: 1px solid var(--border);
+    }
+    @media (max-width: 600px) {
+      .step-body { padding: 14px 18px 18px; }
+    }
+    .step.open .step-body { display: block; }
+    .step-lesson {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e40af;
+    }
+
+    .decisions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 680px) {
+      .decisions { grid-template-columns: 1fr; }
+    }
+    .decision {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      padding: 20px 22px;
+      transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+    }
+    .decision:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-hover);
+    }
+    .decision-q {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      margin-bottom: 6px;
+    }
+    .decision-choice {
+      font-family: var(--font-display);
+      font-weight: 700;
+      color: var(--heading);
+      font-size: 15.5px;
+      margin-bottom: 8px;
+    }
+    .decision-why {
+      font-size: 13.75px;
+      color: var(--body);
+      line-height: 1.65;
+    }
+
+    /* ── 05. Outcomes & Sustainability ── */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 640px) { .metrics { grid-template-columns: 1fr 1fr; } }
+    .metric {
+      background: var(--surface);
+      padding: 22px 20px;
+    }
+    .metric-value {
+      font-family: var(--font-display);
+      font-size: 1.95rem;
+      font-weight: 800;
+      color: var(--heading);
+      line-height: 1;
+      letter-spacing: -0.025em;
+      margin-bottom: 6px;
+    }
+    .metric-value .unit { font-size: 1.05rem; font-weight: 700; color: var(--accent); }
+    .metric-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .sustain-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 24px;
+    }
+    @media (max-width: 780px) { .sustain-grid { grid-template-columns: 1fr; } }
+    .sustain-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .sustain-lvl {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .sustain-title {
+      font-family: var(--font-display);
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--heading);
+      margin-bottom: 8px;
+    }
+    .sustain-desc {
+      font-size: 13.5px;
+      color: var(--body);
+      line-height: 1.65;
+    }
+
+    /* Companion & CTA */
+    .cta-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 16px;
+      margin-top: 40px;
+    }
+    @media (max-width: 760px) { .cta-grid { grid-template-columns: 1fr; } }
+    .cta-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+      padding: 26px 28px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+    }
+    .cta-title {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--heading);
+      margin-bottom: 6px;
+    }
+    .cta-desc {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .cta-actions {
+      display: flex; gap: 10px; flex-wrap: wrap;
+    }
+    .cta-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 18px;
+      background: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .cta-btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .cta-btn.secondary {
+      background: var(--surface);
+      color: var(--heading);
+      border-color: var(--border-strong);
+    }
+    .cta-btn.secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    footer {
+      text-align: center;
+      padding: 40px 0 24px;
+      font-size: 12.5px;
+      color: var(--muted);
+      position: relative; z-index: 1;
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--accent); }
+
+    /* ── 06. Beyond Go-Live & AI Insights ── */
+    .insight-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 26px 28px;
+      box-shadow: var(--shadow-sm);
+    }
+    @media (max-width: 600px) {
+      .insight-shell { padding: 20px 18px; }
+    }
+    .insight-pane { display: none; }
+    .insight-pane.active { display: block; }
+    .insight-headline {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--heading);
+      margin-bottom: 12px;
+      line-height: 1.3;
+    }
+    .insight-cols {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 18px 0;
+    }
+    @media (max-width: 780px) { .insight-cols { grid-template-columns: 1fr; } }
+    .insight-mini {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px 16px;
+    }
+    .insight-mini-k {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 5px;
+    }
+    .insight-mini-t {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--heading);
+      margin-bottom: 6px;
+    }
+    .insight-mini-p {
+      font-size: 13px;
+      color: var(--body);
+      line-height: 1.6;
+      margin-bottom: 0;
+    }
+    .insight-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 18px 0;
+    }
+    @media (max-width: 680px) { .insight-compare { grid-template-columns: 1fr; } }
+
+    /* ── Origin & Evolution Timeline ── */
+    .origin-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow-sm);
+    }
+    .origin-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px;
+      margin-bottom: 16px;
+    }
+    .origin-title {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--heading);
+    }
+    .origin-sub {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      position: relative;
+    }
+    @media (max-width: 900px) { .timeline-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 540px) { .timeline-grid { grid-template-columns: 1fr; } }
+    .tl-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 14px 15px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .tl-card.legacy { border-top-color: var(--rose); }
+    .tl-card.pivot  { border-top-color: var(--amber); }
+    .tl-card.build  { border-top-color: var(--accent); }
+    .tl-card.evolve { border-top-color: var(--green); }
+    .tl-date {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+    .tl-card.legacy .tl-date { color: #be123c; }
+    .tl-card.pivot  .tl-date { color: #b45309; }
+    .tl-card.build  .tl-date { color: #1d4ed8; }
+    .tl-card.evolve .tl-date { color: #047857; }
+    .tl-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--heading);
+      line-height: 1.3;
+    }
+    .tl-desc {
+      font-size: 12.5px;
+      color: var(--body);
+      line-height: 1.6;
+    }
+
+    /* ── Two-Layer Navigation & Story Theater ── */
+    .hero-actions {
+      display: flex; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+    .hero-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 20px; border-radius: 10px;
+      font-size: 13.5px; font-weight: 600; text-decoration: none;
+      transition: all 0.2s;
+    }
+    .hero-btn.primary {
+      background: var(--heading); color: #ffffff;
+      border: 1px solid var(--heading);
+      box-shadow: var(--shadow-sm);
+    }
+    .hero-btn.primary:hover { background: var(--accent); border-color: var(--accent); transform: translateY(-1px); }
+    .hero-btn.ghost {
+      background: var(--surface); color: var(--heading);
+      border: 1px solid var(--border-strong);
+    }
+    .hero-btn.ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    /* Phase C: Tablet 44px nav targets */
+    .nav-back, .nav-act, .nav-deep, .lang-toggle { min-height: 44px; display: inline-flex; align-items: center; }
+  </style>
+</head>
+<body>
+
+<div class="glow-top"></div>
+<div class="glow-right"></div>
+
+<header class="site-header">
+  <nav class="top-nav" aria-label="Primary">
+    <a href="https://jonathanzhuxh.github.io/" class="nav-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5M12 5l-7 7 7 7"/>
+      </svg>
+      Jonathan Zhu
+    </a>
+
+    <div class="nav-links">
+      <a href="./" class="nav-link"><span class="i18n-en">← The Story</span><span class="i18n-zh">← 返回故事页</span></a>
+      <a href="#before-after" class="nav-link"><span class="i18n-en">Before / After</span><span class="i18n-zh">改造对比</span></a>
+      <a href="#interactive-flow" class="nav-link"><span class="i18n-en">Architecture</span><span class="i18n-zh">交互架构</span></a>
+      <a href="#data-model" class="nav-link"><span class="i18n-en">3+6 Model</span><span class="i18n-zh">3+6 模型</span></a>
+      <a href="#methodology" class="nav-link"><span class="i18n-en">Methodology</span><span class="i18n-zh">方法论</span></a>
+      <a href="#beyond-golive" class="nav-link"><span class="i18n-en">Day-2 &amp; AI</span><span class="i18n-zh">上线后与 AI</span></a>
+    </div>
+
+    <div class="nav-right">
+      <button id="langToggle" class="lang-toggle" aria-label="Switch language">中文</button>
+    </div>
+  </nav>
+
+  <nav class="mobile-subnav" id="mobileSubnav" aria-label="Section navigation">
+    <a href="./" class="subnav-pill"><span class="i18n-en">← Story</span><span class="i18n-zh">← 故事页</span></a>
+    <a href="#before-after" class="subnav-pill"><span class="i18n-en">Before / After</span><span class="i18n-zh">改造对比</span></a>
+    <a href="#interactive-flow" class="subnav-pill"><span class="i18n-en">Architecture</span><span class="i18n-zh">交互架构</span></a>
+    <a href="#data-model" class="subnav-pill"><span class="i18n-en">3+6 Model</span><span class="i18n-zh">3+6 模型</span></a>
+    <a href="#methodology" class="subnav-pill"><span class="i18n-en">Methodology</span><span class="i18n-zh">方法论</span></a>
+    <a href="#outcomes" class="subnav-pill"><span class="i18n-en">Impact</span><span class="i18n-zh">成果与延续</span></a>
+    <a href="#beyond-golive" class="subnav-pill"><span class="i18n-en">Day-2 &amp; AI</span><span class="i18n-zh">上线后与 AI</span></a>
+  </nav>
+</header>
+
+<main class="page">
+
+  <!-- ==================== HERO ==================== -->
+  <header class="hero">
+    <div class="hero-eyebrow">
+      <span class="i18n-en">Real-World Case Study · 2023–2024</span>
+      <span class="i18n-zh">真实职业案例 · 2023–2024</span>
+    </div>
+
+    <h1 class="hero-title">
+      <span class="i18n-en">China Regulatory Reporting <em>Automation</em></span>
+      <span class="i18n-zh">中国监管报送<em>自动化</em>重构（CRRA）</span>
+    </h1>
+
+    <p class="hero-lead">
+      <span class="i18n-en">
+        How I rebuilt a global bank's chaotic, spreadsheet-driven regulatory reporting into a <strong>self-running, auditable data platform</strong> — delivered in <strong>3 months</strong> with no dedicated engineering team, and designed to outlive both its builder and its software platform.
+      </span>
+      <span class="i18n-zh">
+        如何在 <strong>3 个月</strong>内、没有专属开发团队的情况下，把一家国际大行混乱不堪、全靠 Excel 通宵救火的监管报送流程，重构成一套<strong>全自动、可审计、业务人员自己就能维护</strong>的数据平台——并且在我离职后、甚至底层软件退役后依然延续运转。
+      </span>
+    </p>
+
+    <div class="hero-actions">
+      <a href="./" class="hero-btn ghost">
+        <span class="i18n-en">← Read the 2-Min Story First</span>
+        <span class="i18n-zh">← 先看 2 分钟白话故事页</span>
+      </a>
+    </div>
+
+    <div class="hero-kpis">
+      <div class="kpi-card">
+        <div class="kpi-val">900<span>+</span></div>
+        <div class="kpi-label">
+          <span class="i18n-en">Regulatory reports automated</span>
+          <span class="i18n-zh">自动化覆盖监管报表（张）</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">3<span> mo</span></div>
+        <div class="kpi-label">
+          <span class="i18n-en">Concept to production delivery</span>
+          <span class="i18n-zh">从架构诊断到正式上线</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">-48<span> hr</span></div>
+        <div class="kpi-label">
+          <span class="i18n-en">Faster per submission cycle</span>
+          <span class="i18n-zh">每期报送生产耗时缩短</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">0</div>
+        <div class="kpi-label">
+          <span class="i18n-en">Operational disruption on handover</span>
+          <span class="i18n-zh">离职交接后的业务中断</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-strip">
+      <div>
+        <div class="meta-item-label"><span class="i18n-en">My Role</span><span class="i18n-zh">我的角色</span></div>
+        <div class="meta-item-val">
+          <span class="i18n-en">End-to-End Owner (Diagnosis → 3+6 Model → 50+ Pipelines → Training)</span>
+          <span class="i18n-zh">端到端负责人（诊断 → 3+6 模型设计 → 50+ 流水线 → 培训交接）</span>
+        </div>
+      </div>
+      <div>
+        <div class="meta-item-label"><span class="i18n-en">Scope</span><span class="i18n-zh">业务规模</span></div>
+        <div class="meta-item-val">
+          <span class="i18n-en">2 Regulators (NFRA &amp; PBOC) · 20+ Branch Entities</span>
+          <span class="i18n-zh">两大监管机构（金管总局 NFRA &amp; 央行 PBOC）· 20+ 分行实体</span>
+        </div>
+      </div>
+      <div>
+        <div class="meta-item-label"><span class="i18n-en">Stack</span><span class="i18n-zh">技术栈</span></div>
+        <div class="meta-item-val">Dataiku · SQL · Confluence</div>
+      </div>
+      <div>
+        <div class="meta-item-label"><span class="i18n-en">IT Dependency</span><span class="i18n-zh">IT 协作边界</span></div>
+        <div class="meta-item-val">
+          <span class="i18n-en">Warehouse physical tables only; all logic &amp; pipelines built solo</span>
+          <span class="i18n-zh">仅数仓物理建表由 IT 完成；全部规则与自动化独立交付</span>
+        </div>
+      </div>
+    </div>
+
+    <p class="disclaimer-note">
+      <span class="i18n-en">Disclaimer: No proprietary bank code or real client data is included. The institution is anonymised and all sample records are synthetic illustrations of the actual architecture.</span>
+      <span class="i18n-zh">免责声明：本页面不包含任何银行专有代码或真实客户数据。机构已脱敏，所有展示的数据样例均为基于真实架构构造的模拟数据。</span>
+    </p>
+  </header>
+
+  <!-- ==================== 01. BEFORE VS AFTER ==================== -->
+  <section id="before-after">
+    <div class="section-tag"><span class="num">01</span> <span class="i18n-en">The Problem · Plain-English View</span><span class="i18n-zh">业务痛点 · 30 秒看懂</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">Why throwing <em>people</em> at spreadsheets always breaks at 11pm</span>
+      <span class="i18n-zh">为什么靠<em>堆人手 + Excel</em>，总会在截止前夜崩溃</span>
+    </h2>
+
+    <div class="context-box">
+      <div class="context-badge">
+        <span class="i18n-en">For non-finance readers</span>
+        <span class="i18n-zh">外行速懂背景</span>
+      </div>
+      <div class="context-text">
+        <span class="i18n-en">
+          Every international bank in China must regularly submit hundreds of statutory financial reports to two different regulators — <strong>NFRA</strong> (banking supervision) and <strong>PBOC</strong> (central bank). They ask overlapping questions using slightly different rules, while the bank's raw transaction databases were never designed for regulatory rules. Without proper architecture, teams glue the gap together with spreadsheets and late-night manual checks.
+        </span>
+        <span class="i18n-zh">
+          在中国运营的跨国银行，每个月都要向两家不同的监管机构——<strong>国家金融监督管理总局（NFRA）</strong>和<strong>中国人民银行（PBOC）</strong>——报送上百张法定财务与信贷报表。两家口径高度重叠却细节打架，而银行底层的业务数据库天生不是为了合规报送设计的。如果没有顶层数据架构，团队只能靠十几张手工 Excel 和通宵人工核对硬凑。
+        </span>
+      </div>
+    </div>
+
+    <!-- CRRA 1.0 Origin Story & Evolution Timeline -->
+    <div class="origin-wrap">
+      <div class="origin-head">
+        <div class="origin-title">
+          <span class="i18n-en">The Backstory: CRRA 1.0 ("Previous Life") &amp; Why We Rebuilt from Scratch</span>
+          <span class="i18n-zh">CRRA 的前世今生：为什么敢把已建好的 1.0 全部推倒重做？</span>
+        </div>
+        <div class="origin-sub">
+          <span class="i18n-en">2022.06 → 2025</span>
+          <span class="i18n-zh">2022.06 → 2025 真实演进</span>
+        </div>
+      </div>
+
+      <div class="timeline-grid">
+        <div class="tl-card legacy">
+          <div class="tl-date">2022.06 – 2023.02</div>
+          <div class="tl-name">
+            <span class="i18n-en">CRRA 1.0 Diagnosis</span>
+            <span class="i18n-zh">前世诊断：旧版 CRRA 1.0</span>
+          </div>
+          <div class="tl-desc">
+            <span class="i18n-en">A legacy CRRA 1.0 already existed — raw data was in the warehouse, but tables and fields were disorganised, and outputs relied entirely on <strong>Tableau</strong> (long Tech queues, impossible to embed into Finance's Excel workflows). Spent 6+ months diagnosing 1.0 while advocating low-code (initially Alteryx) for operations.</span>
+            <span class="i18n-zh">入职时其实已有一套旧版 CRRA 1.0：虽然把原始数据搬进了数仓，但表结构与字段一片混乱，报表输出完全绑定 <strong>Tableau</strong>——改一点都要漫长等 Tech 排期，且无法嵌入财务 Excel 流程。前半年多我一面诊断 1.0，一面在行内推动运营采用低代码（最初目标 Alteryx）。</span>
+          </div>
+        </div>
+
+        <div class="tl-card pivot">
+          <div class="tl-date">2023.03 · PIVOT</div>
+          <div class="tl-name">
+            <span class="i18n-en">The Double Turning Point</span>
+            <span class="i18n-zh">双重转折：推倒重做 + 切换 Dataiku</span>
+          </div>
+          <div class="tl-desc">
+            <span class="i18n-en">Two decisive events converged: the group pivoted from Alteryx to <strong>Dataiku</strong> (I had zero Dataiku experience and mapped Alteryx logic onto Dataiku from scratch), and I formally concluded <strong>CRRA 1.0 was structurally unusable and had to be rebuilt completely</strong>.</span>
+            <span class="i18n-zh">两大关键事件同时撞在一起：集团决定放弃 Alteryx 改用 <strong>Dataiku</strong>（我当时零 Dataiku 经验，先花精力把 Alteryx 思维映射到 Dataiku 组件后彻底跑通），同时我正式拍板：<strong>旧版 1.0 架构已不可救药，必须全部推翻重做</strong>。</span>
+          </div>
+        </div>
+
+        <div class="tl-card build">
+          <div class="tl-date">2023.07 – 2024.02</div>
+          <div class="tl-name">
+            <span class="i18n-en">3-Month Build → Go-Live</span>
+            <span class="i18n-zh">3 个月成型 → 正式投产</span>
+          </div>
+          <div class="tl-desc">
+            <span class="i18n-en">Jul 2023: Dataiku &amp; 3+6 warehouse model launched in parallel; Sep: real production data testing; mid-Oct: v1 suite largely complete (smoothly handed to a colleague to extend &amp; test during my paternity leave until Dec); <strong>1 Feb 2024: production go-live</strong>.</span>
+            <span class="i18n-zh">2023 年 7 月 Dataiku 与数仓模型同步落地；9 月导入生产数据实测；10 月中初代套件基本成型（甚至在我休陪产假至 12 月期间，无缝交由同事补充逻辑并续测）；<strong>2024 年 2 月 1 日正式投产</strong>。</span>
+          </div>
+        </div>
+
+        <div class="tl-card evolve">
+          <div class="tl-date">2024.02 – 2025</div>
+          <div class="tl-name">
+            <span class="i18n-en">v1 → v3, Hub Handover &amp; Proof</span>
+            <span class="i18n-zh">三代迭代、Hub 移交与预判实战</span>
+          </div>
+          <div class="tl-desc">
+            <span class="i18n-en">3 months of live stabilisation (Feb–Apr 2024) closed UAT-invisible edge cases into v2/v3 with full Confluence docs; handed over in 1 month to a centralised Hub team (stripping duplicate regional checks across 20+ branches); in 2025 absorbed off-cycle PBOC alignment in <strong>2 hours</strong>.</span>
+            <span class="i18n-zh">上线后经 3 个月真实生产磨合（2–4 月解决 UAT 测不出的边界问题并迭代至 v2/v3 + Confluence 文档），1 个月平滑移交至集中化 Hub 团队（清理原分散在四大区、20+ 分行的冗余流程）；2025 年“五篇大文章”央行口径对齐仅用 <strong>2 小时</strong>搞定。</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-bar" id="baTabs">
+      <button class="tab-btn active" data-scenario="close">
+        <span class="i18n-en">Scenario A: Monthly Submission Cycle</span>
+        <span class="i18n-zh">场景 A：月底报送日</span>
+      </button>
+      <button class="tab-btn" data-scenario="policy">
+        <span class="i18n-en">Scenario B: Regulator Updates a Rule</span>
+        <span class="i18n-zh">场景 B：监管临时改口径</span>
+      </button>
+      <button class="tab-btn" data-scenario="handover">
+        <span class="i18n-en">Scenario C: Key Staff Member Leaves</span>
+        <span class="i18n-zh">场景 C：核心员工离职</span>
+      </button>
+    </div>
+
+    <div class="ba-grid" id="baContainer"></div>
+
+    <div class="pull-quote">
+      <span class="i18n-en">Most legacy reporting systems were never architected. They accumulated — until the one person who knew where the bodies were buried left.</span>
+      <span class="i18n-zh">绝大多数旧报表系统根本不是“设计”出来的，而是年复一年堆砌出来的——直到唯一懂所有暗坑的老员工离职，整个系统就会停摆。</span>
+    </div>
+  </section>
+
+  <!-- ==================== 02. INTERACTIVE ARCHITECTURE FLOW ==================== -->
+  <section id="interactive-flow">
+    <div class="section-tag"><span class="num">02</span> <span class="i18n-en">Interactive System Map · Click Any Block to Deep-Dive</span><span class="i18n-zh">交互式全景架构图 · 点击任意模块深挖细节</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">One automated highway, with <em>one</em> contained safety valve</span>
+      <span class="i18n-zh">一条全自动主干道，配<em>唯一</em>可控的人工安全阀</span>
+    </h2>
+    <p class="section-intro">
+      <span class="i18n-en">
+        Use the buttons below to trace how data moves in normal runs, how an 11pm data error is safely fixed without touching core tables, or how PBOC rounding loops back. <strong>Click any box</strong> to read both its plain-English role and its technical/business internals.
+      </span>
+      <span class="i18n-zh">
+        点击下方按钮，动态追踪正常跑批、晚 11 点异常纠偏、或央行尾差回环的数据路径。<strong>点击图中任意模块</strong>，右侧会同步展开「给外行看的大白话解释」和「给技术/业务专家看的底层机制与样例」。
+      </span>
+    </p>
+
+    <div class="trace-toolbar">
+      <div class="trace-btns" id="traceBtns">
+        <button class="trace-btn active-all" data-trace="all">
+          <span class="dot" style="background:#64748b"></span>
+          <span class="i18n-en">Full Architecture</span><span class="i18n-zh">全景视图</span>
+        </button>
+        <button class="trace-btn" data-trace="green">
+          <span class="dot" style="background:#059669"></span>
+          <span class="i18n-en">▶ Automated Main Flow</span><span class="i18n-zh">▶ 绿色全自动主链路</span>
+        </button>
+        <button class="trace-btn" data-trace="red">
+          <span class="dot" style="background:#e11d48"></span>
+          <span class="i18n-en">⚠ 11pm Anomaly Rescue</span><span class="i18n-zh">⚠ 红色人工纠偏安全阀</span>
+        </button>
+        <button class="trace-btn" data-trace="blue">
+          <span class="dot" style="background:#2563eb"></span>
+          <span class="i18n-en">↻ PBOC Rounding Loop</span><span class="i18n-zh">↻ PBOC 尾差回环</span>
+        </button>
+      </div>
+      <span class="trace-hint">
+        <span class="i18n-en">Tip: click any module in the diagram</span>
+        <span class="i18n-zh">提示：点击图中任意方框查看详情</span>
+      </span>
+    </div>
+
+    <div class="arch-workspace">
+      <div>
+        <div class="svg-stage" id="svgStage">
+          <svg viewBox="0 0 680 510" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans', 'Inter', 'Noto Sans SC', sans-serif">
+            <defs>
+              <marker id="m-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+              </marker>
+              <marker id="m-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+              </marker>
+              <marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+              </marker>
+              <marker id="m-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+              </marker>
+            </defs>
+
+            <!-- Zone 1: Bank Data Warehouse -->
+            <rect x="8" y="8" width="664" height="172" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+            <text x="22" y="28" font-size="10" font-weight="700" fill="#475569" letter-spacing="1">1. BANK DATA WAREHOUSE (3+6 DATA MODEL)</text>
+
+            <!-- Node: Upstream Sources -->
+            <g class="svg-node" data-node="sources">
+              <rect class="node-box" x="22" y="42" width="146" height="122" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+              <text x="95" y="76" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Upstream Feeds</text>
+              <text x="95" y="96" text-anchor="middle" font-size="9.5" fill="#64748b">Bank General Model</text>
+              <text x="95" y="112" text-anchor="middle" font-size="9.5" fill="#64748b">+ Transaction Systems</text>
+              <rect x="40" y="128" width="110" height="22" rx="5" fill="#f1f5f9"/>
+              <text x="95" y="142" text-anchor="middle" font-size="9" font-weight="600" fill="#475569">Single Ingestion Feed</text>
+            </g>
+
+            <!-- Flow: sources -> core -->
+            <path class="svg-flow" data-flow="green" d="M 168 103 L 204 103" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#m-green)"/>
+
+            <!-- Node: 3 Core Tables -->
+            <g class="svg-node selected" data-node="core_tables">
+              <rect class="node-box" x="210" y="42" width="186" height="122" rx="9" fill="#ecfdf5" stroke="#34d399" stroke-width="1.5"/>
+              <text x="303" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">3 Core Tables (本表)</text>
+              <rect x="224" y="74" width="158" height="22" rx="5" fill="#ffffff" stroke="#a7f3d0"/>
+              <text x="303" y="89" text-anchor="middle" font-size="10" font-weight="600" fill="#064e3b">Corp_Cust · Corp_Loan</text>
+              <rect x="224" y="102" width="158" height="22" rx="5" fill="#ffffff" stroke="#a7f3d0"/>
+              <text x="303" y="117" text-anchor="middle" font-size="10" font-weight="600" fill="#064e3b">Indiv_Loan (PII Collapsed)</text>
+              <text x="303" y="148" text-anchor="middle" font-size="9.5" font-weight="600" fill="#047857">Pure Business Truth</text>
+            </g>
+
+            <!-- Flow: amend -> core -->
+            <path class="svg-flow" data-flow="red" d="M 442 103 L 402 103" fill="none" stroke="#d97706" stroke-width="2" marker-end="url(#m-amber)"/>
+            <text x="422" y="95" text-anchor="middle" font-size="8.5" font-weight="700" fill="#b45309">Patch</text>
+
+            <!-- Node: 6 Amend Tables -->
+            <g class="svg-node" data-node="amend_tables">
+              <rect class="node-box" x="446" y="42" width="212" height="122" rx="9" fill="#fffbeb" stroke="#fbbf24" stroke-width="1.5"/>
+              <text x="552" y="64" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">6 Amend Tables (调整表)</text>
+              <rect x="460" y="74" width="184" height="22" rx="5" fill="#ffffff" stroke="#fde68a"/>
+              <text x="552" y="89" text-anchor="middle" font-size="10" font-weight="600" fill="#78350f">3 Mirror Override Tables</text>
+              <rect x="460" y="102" width="184" height="22" rx="5" fill="#ffffff" stroke="#fde68a"/>
+              <text x="552" y="117" text-anchor="middle" font-size="10" font-weight="600" fill="#78350f">SP_Industry · SP_CustID · SP_Deal</text>
+              <text x="552" y="148" text-anchor="middle" font-size="9.5" font-weight="600" fill="#b45309">Business-Owned · Zero IT Wait</text>
+            </g>
+
+            <!-- Zone 2: Dataiku Low-Code Environment -->
+            <rect x="8" y="210" width="664" height="292" rx="12" fill="#f8fafc" stroke="#93c5fd" stroke-width="1.3"/>
+            <text x="22" y="230" font-size="10" font-weight="700" fill="#1e40af" letter-spacing="1">2. LOW-CODE AUTOMATION SUITE (DATAIKU · 50+ PIPELINES)</text>
+
+            <!-- Control Module Wrapper -->
+            <rect x="22" y="242" width="186" height="246" rx="10" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.2"/>
+            <text x="115" y="259" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1e3a8a">CONTROL MODULE</text>
+
+            <!-- Node: Auto Query -->
+            <g class="svg-node" data-node="auto_query">
+              <rect class="node-box" x="34" y="268" width="162" height="40" rx="7" fill="#ffffff" stroke="#60a5fa" stroke-width="1.4"/>
+              <text x="115" y="286" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">Auto Query</text>
+              <text x="115" y="300" text-anchor="middle" font-size="9" fill="#64748b">Single scheduled trigger</text>
+            </g>
+
+            <!-- Node: Data Quality Control -->
+            <g class="svg-node" data-node="dq_control">
+              <rect class="node-box" x="34" y="324" width="162" height="44" rx="7" fill="#ffffff" stroke="#60a5fa" stroke-width="1.4"/>
+              <text x="115" y="343" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">Data Quality &amp; GL Recon</text>
+              <text x="115" y="357" text-anchor="middle" font-size="9" fill="#64748b">Blocks bad data at source</text>
+            </g>
+
+            <!-- Node: Data Service -->
+            <g class="svg-node" data-node="data_service">
+              <rect class="node-box" x="34" y="384" width="162" height="36" rx="7" fill="#ecfdf5" stroke="#34d399" stroke-width="1.4"/>
+              <text x="115" y="406" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Data Service (Handoff)</text>
+            </g>
+
+            <!-- Node: Manual Amend -->
+            <g class="svg-node" data-node="manual_amend">
+              <rect class="node-box" x="34" y="434" width="162" height="42" rx="7" fill="#fff1f2" stroke="#fb7185" stroke-width="1.4" stroke-dasharray="4 3"/>
+              <text x="115" y="453" text-anchor="middle" font-size="11" font-weight="700" fill="#be123c">Manual Amend</text>
+              <text x="115" y="467" text-anchor="middle" font-size="9" fill="#e11d48">Only human intervention</text>
+            </g>
+
+            <!-- Vertical Flows inside Control -->
+            <path class="svg-flow" data-flow="green" d="M 115 308 L 115 320" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#m-green)"/>
+            <path class="svg-flow" data-flow="green" d="M 115 368 L 115 380" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#m-green)"/>
+            <path class="svg-flow" data-flow="red" d="M 34 346 L 26 346 L 26 455 L 30 455" fill="none" stroke="#e11d48" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#m-red)"/>
+
+            <!-- Flow: Core Tables -> Auto Query (Green) -->
+            <path class="svg-flow" data-flow="green" d="M 303 164 L 303 194 L 115 194 L 115 264" fill="none" stroke="#059669" stroke-width="2.1" marker-end="url(#m-green)"/>
+
+            <!-- Flow: Manual Amend -> Amend Tables (Red Feedback Loop) -->
+            <path class="svg-flow" data-flow="red" d="M 196 455 L 222 455 L 222 194 L 552 194 L 552 168" fill="none" stroke="#e11d48" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#m-red)"/>
+
+            <!-- Node: NFRA Report Module -->
+            <g class="svg-node" data-node="nfra">
+              <rect class="node-box" x="256" y="246" width="402" height="66" rx="9" fill="#f0f9ff" stroke="#38bdf8" stroke-width="1.4"/>
+              <text x="272" y="268" font-size="11.5" font-weight="700" fill="#0c4a6e">NFRA Report Module (1104)</text>
+              <text x="272" y="286" font-size="9.8" fill="#0369a1">Report Gen + Movement Analysis → History Storage → Cross-Validation</text>
+              <text x="272" y="301" font-size="9" fill="#64748b">Designed from Day 1 for cross-silo lineage (Finance 1104 ↔ Ops EAST)</text>
+            </g>
+
+            <!-- Node: PBOC Report Module -->
+            <g class="svg-node" data-node="pboc">
+              <rect class="node-box" x="256" y="328" width="270" height="80" rx="9" fill="#f0f9ff" stroke="#38bdf8" stroke-width="1.4"/>
+              <text x="272" y="350" font-size="11.5" font-weight="700" fill="#0c4a6e">PBOC Report Module</text>
+              <text x="272" y="368" font-size="9.5" fill="#0369a1">Report + Movement Analysis</text>
+              <text x="272" y="383" font-size="9.5" fill="#0369a1">History Storage + Cross-Validation</text>
+              <text x="272" y="398" font-size="9.5" fill="#64748b">+ Submission Metadata Export</text>
+            </g>
+
+            <!-- Flow: PBOC -> Auto Rounding -->
+            <path class="svg-flow" data-flow="blue" d="M 526 368 L 544 368" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#m-blue)"/>
+
+            <!-- Node: PBOC Auto Rounding -->
+            <g class="svg-node" data-node="auto_rounding">
+              <rect class="node-box" x="548" y="328" width="110" height="80" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+              <text x="603" y="357" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">PBOC Auto</text>
+              <text x="603" y="372" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">Rounding</text>
+              <text x="603" y="392" text-anchor="middle" font-size="9" font-weight="600" fill="#2563eb">Loops back ↻</text>
+            </g>
+
+            <!-- Node: Regional Report Module -->
+            <g class="svg-node" data-node="regional">
+              <rect class="node-box" x="256" y="424" width="402" height="62" rx="9" fill="#f0f9ff" stroke="#38bdf8" stroke-width="1.4"/>
+              <text x="272" y="447" font-size="11.5" font-weight="700" fill="#0c4a6e">Regional Report Module (20+ Branch Entities)</text>
+              <text x="272" y="466" font-size="9.8" fill="#0369a1">Same validated core data, jurisdiction-specific branch reporting logic</text>
+            </g>
+
+            <!-- Flow: Data Service -> 3 Parallel Report Modules (Green) -->
+            <path class="svg-flow" data-flow="green" d="M 196 402 L 236 402 L 236 279 L 252 279" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#m-green)"/>
+            <path class="svg-flow" data-flow="green" d="M 236 368 L 252 368" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#m-green)"/>
+            <path class="svg-flow" data-flow="green" d="M 236 402 L 236 455 L 252 455" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#m-green)"/>
+
+            <!-- Flow: PBOC Auto Rounding -> Auto Query (Blue Loop) -->
+            <path class="svg-flow" data-flow="blue" d="M 603 328 L 603 224 L 154 224 L 154 264" fill="none" stroke="#2563eb" stroke-width="1.9" marker-end="url(#m-blue)"/>
+          </svg>
+        </div>
+
+        <div class="trace-banner" id="traceBanner"></div>
+      </div>
+
+      <!-- Node Inspector Panel -->
+      <aside class="inspector" id="nodeInspector" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- ==================== 03. 3+6 DATA MODEL EXPLORER ==================== -->
+  <section id="data-model">
+    <div class="section-tag"><span class="num">03</span> <span class="i18n-en">The Architectural Heart · 3+6 Data Model</span><span class="i18n-zh">核心设计 · 3+6 数据模型透视</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">Separate <em>what happened</em> from <em>what regulators call it</em></span>
+      <span class="i18n-zh">把<em>客观业务事实</em>与<em>多变的监管口径</em>彻底解耦</span>
+    </h2>
+    <p class="section-intro">
+      <span class="i18n-en">
+        Click any of the 9 tables below to inspect its schema, anonymised sample rows, and design rationale — or run a live stress test to see how the model absorbs regulatory changes without touching core data.
+      </span>
+      <span class="i18n-zh">
+        点击左侧任意一张表，查看字段结构、模拟脱敏数据样例与设计考量；也可以点击上方“压力测试”，直观看看监管出新规或上游报错时，哪些表会吸收变化、哪些核心表纹丝不动。
+      </span>
+    </p>
+
+    <!-- Live Stress Test Toggle -->
+    <div class="stress-bar">
+      <div class="stress-label">
+        <span class="i18n-en">🧪 Interactive Stress Test:</span>
+        <span class="i18n-zh">🧪 架构压力测试：</span>
+      </div>
+      <div class="stress-btns" id="stressBtns">
+        <button class="stress-btn active base" data-stress="base">
+          <span class="i18n-en">Normal State</span><span class="i18n-zh">正常运行态</span>
+        </button>
+        <button class="stress-btn" data-stress="policy">
+          <span class="i18n-en">New Regulator Tag (Digital Economy)</span><span class="i18n-zh">突发：监管新增“数字经济”标签</span>
+        </button>
+        <button class="stress-btn" data-stress="error">
+          <span class="i18n-en">11pm Upstream Data Error</span><span class="i18n-zh">突发：晚 11 点上游错数</span>
+        </button>
+      </div>
+    </div>
+    <div class="stress-callout" id="stressCallout"></div>
+
+    <div class="model-layout">
+      <div class="table-picker" id="tablePicker">
+        <div class="picker-group core">
+          <div class="picker-group-head">
+            <span class="picker-group-title"><span class="i18n-en">Layer 1 · Core Tables</span><span class="i18n-zh">第一层 · 3 张核心本表</span></span>
+            <span class="picker-badge"><span class="i18n-en">Immutable Truth</span><span class="i18n-zh">纯业务事实</span></span>
+          </div>
+          <button class="tbl-btn active" data-table="corp_cust">
+            <span class="tbl-name">Corp_Cust</span>
+            <span class="tbl-sub"><span class="i18n-en">Legal Entity PK</span><span class="i18n-zh">对公客户主表</span></span>
+          </button>
+          <button class="tbl-btn" data-table="corp_loan">
+            <span class="tbl-name">Corp_Loan</span>
+            <span class="tbl-sub"><span class="i18n-en">Loan Note Star FK</span><span class="i18n-zh">对公贷款借据</span></span>
+          </button>
+          <button class="tbl-btn" data-table="indiv_loan">
+            <span class="tbl-name">Indiv_Loan</span>
+            <span class="tbl-sub"><span class="i18n-en">PII Collapsed</span><span class="i18n-zh">个人贷款(去库化)</span></span>
+          </button>
+        </div>
+
+        <div class="picker-group amend">
+          <div class="picker-group-head">
+            <span class="picker-group-title"><span class="i18n-en">Layer 2 · Amend Tables</span><span class="i18n-zh">第二层 · 6 张调整规则表</span></span>
+            <span class="picker-badge"><span class="i18n-en">Zero IT Wait</span><span class="i18n-zh">业务自助维护</span></span>
+          </div>
+          <button class="tbl-btn" data-table="mirror_amend">
+            <span class="tbl-name">*_Amend (×3)</span>
+            <span class="tbl-sub"><span class="i18n-en">1:1 Mirror Overrides</span><span class="i18n-zh">1:1 镜像纠偏表</span></span>
+          </button>
+          <button class="tbl-btn" data-table="sp_industry">
+            <span class="tbl-name">SP_Industry</span>
+            <span class="tbl-sub"><span class="i18n-en">Policy Mapping</span><span class="i18n-zh">特殊行业映射</span></span>
+          </button>
+          <button class="tbl-btn" data-table="sp_custid">
+            <span class="tbl-name">SP_CustID</span>
+            <span class="tbl-sub"><span class="i18n-en">Self-Retiring Edges</span><span class="i18n-zh">特殊实体例外</span></span>
+          </button>
+          <button class="tbl-btn" data-table="sp_deal">
+            <span class="tbl-name">SP_Deal</span>
+            <span class="tbl-sub"><span class="i18n-en">Legacy Isolation</span><span class="i18n-zh">历史遗留隔离</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="model-detail" id="modelDetail" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 04. METHODOLOGY & KEY DECISIONS ==================== -->
+  <section id="methodology">
+    <div class="section-tag"><span class="num">04</span> <span class="i18n-en">Methodology &amp; Engineering Trade-offs</span><span class="i18n-zh">方法论与关键架构权衡</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">Never automate a broken process. <em>Delete</em> first.</span>
+      <span class="i18n-zh">绝不把烂流程自动化：先<em>做减法</em>，最后再自动化</span>
+    </h2>
+    <p class="section-intro">
+      <span class="i18n-en">
+        Delivering 50+ pipelines in 3 months wasn't about typing faster — it was about applying <strong>Elon Musk's 5-Step Engineering Process</strong>, originally forged to build SpaceX's <strong>Starship</strong>, in strict order. Built for rockets, it proves just as effective in banking — and across every industry. Every technical choice was then judged against one question: <strong>can someone else maintain this two years after I leave?</strong>
+      </span>
+      <span class="i18n-zh">
+        3 个月独立交付 50+ 流水线靠的不是加班写得快，而是严格按顺序执行 <strong>Elon Musk 用来造 Starship（星舰）的“工程五步法”</strong>——这套源于航天的硬核方法论，在银行业乃至所有行业同样适用。同时，所有技术选型都只用一把尺子衡量：<strong>两年后我不在了，接手的人能不能看懂、敢不敢改？</strong>
+      </span>
+    </p>
+
+    <!-- 5-Step Accordion -->
+    <div class="steps" id="fiveSteps">
+      <div class="step open" onclick="toggleStep(this)">
+        <div class="step-header">
+          <span class="step-num">01</span>
+          <span class="step-title-text">
+            <span class="i18n-en">Make the requirements less dumb — Find the fear behind the request</span>
+            <span class="i18n-zh">质疑所有需求 — 先找到需求背后的“恐惧”</span>
+          </span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <span class="i18n-en">
+            A senior stakeholder requested a custom trigger to regenerate a single branch's reports independently. The fear was valid ("what if one branch has a data error?"), but selective reruns would have destroyed cross-branch consistency. I pushed back and fixed upstream validation instead. The trigger was never built; six months later, nobody asked for it again.
+          </span>
+          <span class="i18n-zh">
+            项目初期，高层要求做一个“单独重跑某一家分行报表”的开关。背后的担心很真实（怕某家分行报错拖累全行），但允许单家重跑恰恰会破坏全行数据一致性。我选择顶住压力拒绝这个伪需求，改从上游校验解决根因。半年后，再也没人提过这个功能。
+          </span>
+          <div class="step-lesson">
+            <span class="i18n-en">Lesson: Most rigid requirements are answers to fears, not solutions to problems.</span>
+            <span class="i18n-zh">沉淀：大多数奇怪的需求都是在回应某种恐惧，而不是解决真问题。</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-header">
+          <span class="step-num">02</span>
+          <span class="step-title-text">
+            <span class="i18n-en">Delete the part or process step — 12+ spreadsheets → 6 config tables</span>
+            <span class="i18n-zh">删除多余环节 — 砍掉十余张手工补丁表，收敛为 6 张标准配置表</span>
+          </span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <span class="i18n-en">
+            The legacy process relied on over a dozen manually maintained spreadsheets — each a historical workaround for an upstream bug or an edge case that had stopped occurring years ago. Consolidating them into 6 standardised tables cut system complexity by ~50%.
+          </span>
+          <span class="i18n-zh">
+            旧流程靠十几张手工维护的 Excel 续命，每一张都是历史上为了绕过某个上游 Bug 或早已消失的边缘案例留下的补丁。把它们彻底清理并收敛为 6 张标准调整表，直接将系统复杂度降低了约 50%。
+          </span>
+          <div class="step-lesson">
+            <span class="i18n-en">Lesson: Workarounds accumulate faster than problems get solved. Deletion takes courage.</span>
+            <span class="i18n-zh">沉淀：临时补丁永远比问题解决得更快。做减法需要勇气，不只是分析力。</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-header">
+          <span class="step-num">03</span>
+          <span class="step-title-text">
+            <span class="i18n-en">Simplify or optimise — Build in cross-report, period-over-period &amp; cross-framework checks</span>
+            <span class="i18n-zh">简化与优化 — 引入跨表校验、跨期合理性比对与跨口径合理性比对</span>
+          </span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <span class="i18n-en">
+            Before automating report output, I optimised how quality was verified — replacing scattered manual spot-checks with three systematic validation layers: <strong>cross-report validation</strong> (ensuring mathematical tie-out across interdependent templates), <strong>period-over-period reasonableness comparison</strong> (automatically flagging abnormal balance or movement swings against prior periods), and <strong>cross-framework reasonableness comparison</strong> (reconciling loan totals against the General Ledger and across overlapping frameworks like NFRA 1104 vs. EAST).
+          </span>
+          <span class="i18n-zh">
+            在把报表生成自动化之前，先重构和优化“怎么验证数字是对的”——用三层系统化核验替代过去零散的人工抽查：<strong>跨表校验</strong>（确保关联报表之间勾稽严丝合缝）、<strong>跨期合理性比对</strong>（自动对比上期余额与变动，提前揪出异常波动）、以及<strong>跨口径合理性比对</strong>（与财务总账 GL 核对，并打通 NFRA 1104 与 EAST 等重叠监管口径的差异）。
+          </span>
+          <div class="step-lesson">
+            <span class="i18n-en">Lesson: Optimisation isn't just running faster — it's turning error discovery from luck into structure.</span>
+            <span class="i18n-zh">沉淀：真正的优化不是跑得更快，而是把“碰运气发现错误”变成三层结构化的自动防线。</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-header">
+          <span class="step-num">04</span>
+          <span class="step-title-text">
+            <span class="i18n-en">Accelerate cycle time — Test the full system under real production data</span>
+            <span class="i18n-zh">加速反馈闭环 — 直接用真实生产数据和截止压力跑通全链路</span>
+          </span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <span class="i18n-en">
+            Instead of testing isolated components on toy data, I ran the entire end-to-end pipeline against real production data under real reporting deadlines. Every major edge case surfaced immediately, compressing fix cycles with each run.
+          </span>
+          <span class="i18n-zh">
+            不等所有模块完美才联调，而是直接用真实生产数据跑全链路，主动把隐藏的边界问题提前炸出来。每一次报错都让下一轮修复更快。
+          </span>
+          <div class="step-lesson">
+            <span class="i18n-en">Lesson: Shorten the distance between "something is wrong" and "it's fixed."</span>
+            <span class="i18n-zh">沉淀：加速不是为了跑得快，而是为了更快发现哪里错了。</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-header">
+          <span class="step-num">05</span>
+          <span class="step-title-text">
+            <span class="i18n-en">Automate last — Lock in a clean process as invisible infrastructure</span>
+            <span class="i18n-zh">最后才自动化 — 把干净的流程固化成“无感基础设施”</span>
+          </span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <span class="i18n-en">
+            Only after the data model and checks were clean did I chain all 50+ Dataiku components via Scenarios. By month six, the team stopped thinking of it as a "project" and treated it as quiet infrastructure.
+          </span>
+          <span class="i18n-zh">
+            直到数据模型和校验规则完全稳定，才用 Dataiku Scenarios 将 50+ 组件串成一键自动化。上线第 6 个月，团队不再觉得自己在“伺候一个系统”，而是把它当成了像水电一样的基础设施。
+          </span>
+          <div class="step-lesson">
+            <span class="i18n-en">Lesson: Automate to lock in what you've fixed. Success is when nobody has to think about it.</span>
+            <span class="i18n-zh">沉淀：自动化的最高境界，是没人再需要时刻惦记它的存在。</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 Architectural Trade-offs -->
+    <h3 style="font-family:var(--font-display); font-size:1.3rem; font-weight:700; color:var(--heading); margin-bottom:16px;">
+      <span class="i18n-en">6 Real Engineering Trade-offs (Why the "textbook" choice was rejected)</span>
+      <span class="i18n-zh">6 个反直觉的架构权衡（为什么放弃了“教科书式完美方案”？）</span>
+    </h3>
+
+    <div class="decisions">
+      <div class="decision">
+        <div class="decision-q"><span class="i18n-en">Tooling · Maintainability</span><span class="i18n-zh">工具选型 · 可维护性</span></div>
+        <div class="decision-choice"><span class="i18n-en">Low-code (Dataiku) over Python</span><span class="i18n-zh">选低代码（Dataiku），放弃 Python</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">Expecting Finance business users to inherit and debug a custom Python codebase is a hostage situation, not digital transformation. Low-code made every transformation visible and auditable — non-technical Finance staff learned to maintain it themselves.</span>
+          <span class="i18n-zh">让没有编程背景的财务团队接手纯 Python 代码不是数字化转型，而是“人质绑架”。低代码画布把每一步计算摊开成白盒，业务同事自己就能看懂、排查甚至维护。</span>
+        </div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-q"><span class="i18n-en">Operations · 11pm Pragmatism</span><span class="i18n-zh">运维体验 · 晚 11 点实战</span></div>
+        <div class="decision-choice"><span class="i18n-en">Mirror tables over a custom exception app</span><span class="i18n-zh">用 1:1 镜像表，放弃定制异常处理系统</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">A bespoke exception web app would have required IT to build and maintain. 1:1 mirror tables share the exact fields of the core tables — zero learning curve, batch-editable, and a lifesaver when upstream fails at 11pm.</span>
+          <span class="i18n-zh">定制一套异常管理系统既要 IT 排期又要培训新界面。1:1 镜像表和本表字段完全一致，懂本表就会改镜像表，支持批量修正，在截止前夜就是救命稻草。</span>
+        </div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-q"><span class="i18n-en">Data Security · Risk Reduction</span><span class="i18n-zh">数据安全 · 架构级降险</span></div>
+        <div class="decision-choice"><span class="i18n-en">Collapse individual PII into Indiv_Loan</span><span class="i18n-zh">不建个人客户主表，PII 下沉至交易表</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">A separate individual customer table looked cleaner on paper, but would create a centralised, queryable PII store — an unnecessary data-leakage liability. Collapsing PII into transaction records reduced attack surface at the architectural level.</span>
+          <span class="i18n-zh">单独建一张个人客户表在理论上更规范，但会在数仓里制造一个可集中查询的个人敏感信息（PII）高危靶点。主动反范式将 PII 下沉到借据表，从架构源头消除了数据泄露面。</span>
+        </div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-q"><span class="i18n-en">Schema Design · Performance</span><span class="i18n-zh">模型结构 · 动静分离</span></div>
+        <div class="decision-choice"><span class="i18n-en">Star schema for corporate loans</span><span class="i18n-zh">对公贷款采用星型模型</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">Customer attributes (industry, scale, credit code) change rarely; loan notes change daily. Separating <code>Corp_Cust</code> and <code>Corp_Loan</code> via PK lets customer updates propagate automatically without rewriting transaction history.</span>
+          <span class="i18n-zh">企业客户属性（行业、规模、信用代码）很少变，贷款借据天天变。通过主键拆分为星型模型后，客户属性一处更新自动生效，查询也不再背负冗余字段。</span>
+        </div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-q"><span class="i18n-en">Delivery · Pragmatism</span><span class="i18n-zh">交付节奏 · 务实边界</span></div>
+        <div class="decision-choice"><span class="i18n-en">Deliberate denormalisation over 3NF purity</span><span class="i18n-zh">刻意反范式，拒绝过度规范化</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">Splitting collateral and non-core fields into extra tables would have added months for marginal theoretical gain. Deliberate denormalisation shipped the system in 3 months before the reporting window closed.</span>
+          <span class="i18n-zh">早期曾考虑把担保物和扩展字段全拆成独立子表，但这会增加数月工期而收益甚微。刻意保持适度反范式，确保系统在 3 个月内抢在报送窗口前成功上线。</span>
+        </div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-q"><span class="i18n-en">Constraints · Adaptability</span><span class="i18n-zh">平台约束 · 化危为机</span></div>
+        <div class="decision-choice"><span class="i18n-en">Alteryx → Dataiku mandate in 1 month</span><span class="i18n-zh">1 个月内完成 Alteryx 到 Dataiku 迁移</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">A group policy shift mandated Dataiku right before build began. Migrating in 1 month forced a clean re-examination of every assumption — producing the bank's China subsidiary's first production Dataiku blueprint.</span>
+          <span class="i18n-zh">开工前夕集团政策要求从 Alteryx 切换至 Dataiku。1 个月的强制迁移反而倒逼我重新审视所有假设，最终打造成了该行中国子行第一个生产级 Dataiku 标杆范本。</span>
+        </div>
+      </div>
+
+      <div class="decision" style="grid-column: 1 / -1; border-left: 3px solid var(--accent);">
+        <div class="decision-q"><span class="i18n-en">Holistic Foresight · Cross-Silo Lineage</span><span class="i18n-zh">全局视角 · 源头解决“数出同源”</span></div>
+        <div class="decision-choice"><span class="i18n-en">Designing for Finance ↔ Operations consistency from Day 1 (1104 ↔ EAST &amp; PBOC Centralised ↔ Financial Basic Data)</span><span class="i18n-zh">从源头打通财务部与业务部报送孤岛（1104 ↔ EAST · 央行大集中 ↔ 金融基础数据）</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">Regulators don't ask for just one report set: Operations submits <strong>EAST</strong> and <strong>PBOC Financial Basic Data</strong>, while Finance submits <strong>NFRA 1104</strong> and <strong>PBOC Centralised Reports</strong>. Most banks lack a holistic view — each department extracts and submits in isolation, never checking whether their numbers agree. Because I had previously worked in Operations before leading CRRA in Finance, I designed for <strong>One Source of Truth</strong> from Day 1: even when EAST and 1104 (or the two PBOC frameworks) differ in reporting definitions, drawing from the exact same underlying source makes every discrepancy structurally reconcilable at the root.</span>
+          <span class="i18n-zh">监管从来不止一套报表：业务/运营部门要报 <strong>EAST</strong> 和 <strong>PBOC 金融基础数据</strong>，财务部门要报 <strong>NFRA 1104</strong> 和 <strong>PBOC 大集中</strong>。绝大多数金融机构缺乏全局观，各部门各取各的数、各报各的账，直到核查才发现互相打架。因为我此前长期在业务运营部门工作，来到财务部主导 CRRA 时从第一天就把跨部门一致性纳入了架构设计——从源头做到<strong>数出同源</strong>：哪怕 EAST 与 1104、央行大集中与金融基础数据在部分口径上存在差异，底层数据出自同一个地方，天然就能严丝合缝地对齐。</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 05. OUTCOMES & SUSTAINABILITY ==================== -->
+  <section id="outcomes">
+    <div class="section-tag"><span class="num">05</span> <span class="i18n-en">Outcomes &amp; Sustainability</span><span class="i18n-zh">落地成果与可持续性验证</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">The system outlived its builder — then <em>outlived its platform</em></span>
+      <span class="i18n-zh">系统活得比我任期长，甚至活得比<em>底层平台</em>还长</span>
+    </h2>
+    <p class="section-intro">
+      <span class="i18n-en">
+        Numbers prove the build worked. What happened two years later proves the architecture worked.
+      </span>
+      <span class="i18n-zh">
+        数字证明交付成功了；两年后发生的事，才真正证明架构设计成功了。
+      </span>
+    </p>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-value">900<span class="unit">+</span></div>
+        <div class="metric-label"><span class="i18n-en">Reports automated (20+ branches)</span><span class="i18n-zh">覆盖监管报表（20+ 分行）</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">50<span class="unit">+</span></div>
+        <div class="metric-label"><span class="i18n-en">Dataiku pipeline components</span><span class="i18n-zh">Dataiku 自动化组件</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">3<span class="unit"> mo</span></div>
+        <div class="metric-label"><span class="i18n-en">End-to-end delivery timeline</span><span class="i18n-zh">端到端交付周期</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">3<span class="unit">+</span></div>
+        <div class="metric-label"><span class="i18n-en">Net FTE saved monthly (of 6+)</span><span class="i18n-zh">每月净节省人力（原 6+ 人）</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">48<span class="unit"> hr</span></div>
+        <div class="metric-label"><span class="i18n-en">Shorter production cycle</span><span class="i18n-zh">每期生产周期缩短</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">~50<span class="unit">%</span></div>
+        <div class="metric-label"><span class="i18n-en">Est. complexity reduction</span><span class="i18n-zh">系统复杂度估算降低</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">100<span class="unit">%</span></div>
+        <div class="metric-label"><span class="i18n-en">Automated GL &amp; cross-check gate</span><span class="i18n-zh">总分核对与跨表校验强制通过</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">0</div>
+        <div class="metric-label"><span class="i18n-en">Disruption after handover</span><span class="i18n-zh">离职交接后业务中断</span></div>
+      </div>
+    </div>
+
+    <div class="sustain-grid">
+      <div class="sustain-card">
+        <div class="sustain-lvl">LEVEL 1 · SYSTEM</div>
+        <div class="sustain-title"><span class="i18n-en">Outlived its platform</span><span class="i18n-zh">超越了软件平台生命周期</span></div>
+        <div class="sustain-desc">
+          <span class="i18n-en">When Dataiku was later retired following a group-level platform decision, the team didn't revert to spreadsheets. Because every rule was transparent and documented, they migrated the exact same architecture to a new tool. You cannot migrate a black box.</span>
+          <span class="i18n-zh">后来集团战略决定退役 Dataiku 时，团队没有退回手工 Excel。因为每一步逻辑都是白盒且文档完备，他们直接寻找新工具按同一套架构平滑迁移。黑盒系统是无法迁移的。</span>
+        </div>
+      </div>
+
+      <div class="sustain-card">
+        <div class="sustain-lvl">LEVEL 2 · PEOPLE</div>
+        <div class="sustain-title"><span class="i18n-en">Owned by business users</span><span class="i18n-zh">真正交给了业务团队</span></div>
+        <div class="sustain-desc">
+          <span class="i18n-en">Handover documentation was written for ownership, not record-keeping. Finance users without coding backgrounds learned to run, audit, and maintain the system — zero operational disruption when I moved on.</span>
+          <span class="i18n-zh">交接文档不是为了应付归档，而是为了教会接班人“拥有系统”。没有编程背景的财务同事学会了独立运行、核查与维护，我离职后实现零中断。</span>
+        </div>
+      </div>
+
+      <div class="sustain-card">
+        <div class="sustain-lvl">LEVEL 3 · ORGANISATION</div>
+        <div class="sustain-title"><span class="i18n-en">Adopted as bank-wide blueprint</span><span class="i18n-zh">成为全行标准协作范式</span></div>
+        <div class="sustain-desc">
+          <span class="i18n-en">What became the bank-wide standard template beyond loans is the two-tier operating pattern: <strong>Data Model in the Data Warehouse + Automation Suite in Low-Code</strong>. Technology only maintains the stable, low-change-frequency data model already within its mandate, while Finance independently adapts the low-code suite at high frequency as regulatory and business rules evolve.</span>
+          <span class="i18n-zh">真正被采纳为财务部跨业务标准模板的，是<strong>“数据仓库搭数据模型 + 低代码工具搭自动化套件”</strong>的双层协作范式：技术部门只需维护变更频率低、本来就在其职责内的底层数据模型，而业务部门可以根据监管与业务变化高频自主调整自动化套件。</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 06. BEYOND GO-LIVE & AI ==================== -->
+  <section id="beyond-golive">
+    <div class="section-tag"><span class="num">06</span> <span class="i18n-en">Beyond Go-Live · Reflections from Ownership</span><span class="i18n-zh">深度思考 · 上线之后与 AI 时代</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">Automation is not the finish line — it's where <em>ownership</em> begins</span>
+      <span class="i18n-zh">上线不是终点，而是长期<em>架构所有权</em>的起点</span>
+    </h2>
+    <p class="section-intro">
+      <span class="i18n-en">
+        Three lessons distilled from running this system in production — on Day-2 operational reality, why low-code still matters in the age of AI, and why making yourself replaceable is the strongest career moat.
+      </span>
+      <span class="i18n-zh">
+        把这套系统真正跑在生产环境之后沉淀出的三层核心思考：上线后的真实运维成本、AI 时代为什么依然需要低代码白盒、以及“让自己可被替代”背后的反直觉护城河。
+      </span>
+    </p>
+
+    <div class="tab-bar" id="insightTabs">
+      <button class="tab-btn active" data-pane="day2">
+        <span class="i18n-en">1. Day-2 Reality: Cost of Owning</span>
+        <span class="i18n-zh">1. 上线后真相：建设成本 vs 持有成本</span>
+      </button>
+      <button class="tab-btn" data-pane="ai">
+        <span class="i18n-en">2. Low-Code in the Age of AI</span>
+        <span class="i18n-zh">2. AI 时代为什么还要低代码？</span>
+      </button>
+      <button class="tab-btn" data-pane="origin">
+        <span class="i18n-en">3. Why Build Things That Don't Need You</span>
+        <span class="i18n-zh">3. 反直觉真相：建不需要你的系统</span>
+      </button>
+    </div>
+
+    <div class="insight-shell" id="insightShell">
+      <!-- Pane 1: Day-2 Reality -->
+      <div class="insight-pane active" data-pane="day2">
+        <div class="insight-headline">
+          <span class="i18n-en">Most institutions calculate the cost of building. Few calculate the cost of owning.</span>
+          <span class="i18n-zh">绝大多数机构只算“建设成本”，却从不算“长期持有成本”。</span>
+        </div>
+        <p>
+          <span class="i18n-en">
+            After CRRA went live, my work didn't vanish — it shifted. Every month still took <strong>5–6 days of live operations</strong> (monitoring submission runs, tracing anomalies, validating against real regulatory expectations), plus continuous monthly upgrades and unglamorous upstream data mapping so the system got progressively cleaner rather than progressively more patched.
+          </span>
+          <span class="i18n-zh">
+            CRRA 上线后，我的工作并没有消失，而是发生了质变：每个月仍需投入 <strong>5–6 天用于生产运维</strong>（盯盘核验、追踪异常、确保输出契合真实监管预期），外加每月的渐进升级与上游数据源治理——让系统越跑越干净，而不是越打补丁越臃肿。
+          </span>
+        </p>
+
+        <div class="insight-compare">
+          <div class="insight-mini">
+            <div class="insight-mini-k"><span class="i18n-en">The Executive Blind Spot</span><span class="i18n-zh">非技术管理者的认知误区</span></div>
+            <div class="insight-mini-t"><span class="i18n-en">Design Objective ≠ Eliminating the Function</span><span class="i18n-zh">“不依赖创建者” ≠ “不再需要这个职能”</span></div>
+            <p class="insight-mini-p">
+              <span class="i18n-en">When spreadsheets and overnight panic disappear, non-technical leaders often assume the problem is "solved" and the builder's function is no longer needed. A system designed not to depend on its creator was never designed to run without anyone owning its trajectory.</span>
+              <span class="i18n-zh">当通宵救火和手工表消失后，管理者常误以为问题已“彻底解决”，从而裁撤相关职能。系统被设计成不依赖某个人，并不等于它不需要持续有人看护演进轨迹。</span>
+            </p>
+          </div>
+          <div class="insight-mini">
+            <div class="insight-mini-k"><span class="i18n-en">Real-World Proof · 2025</span><span class="i18n-zh">2025 实战印证</span></div>
+            <div class="insight-mini-t"><span class="i18n-en">"Five Major Areas": 2 Days → 2 Hours</span><span class="i18n-zh">“五篇大文章”前瞻预留：2 天 → 2 小时</span></div>
+            <p class="insight-mini-p">
+              <span class="i18n-en">When NFRA launched targeted reporting under China's "Five Major Areas" initiative (1-month window), I anticipated PBOC would eventually align. I built NFRA in 2 days while reserving reusable industry classification fields. When PBOC issued two off-cycle updates at Q1-end and Q2-end and aligned with NFRA, the adjustment took just <strong>2 hours</strong>. That anticipation never transfers in a handover doc.</span>
+              <span class="i18n-zh">2025 年“五篇大文章”特定行业报送启动时，NFRA 率先发文给 1 个月窗口；我预判 PBOC 终将跟进且口径趋同，用 2 天完成 NFRA 开发并提前预留通用行业标记字段。随后 PBOC 在 Q1/Q2 末两次非周期更新并宣布与 NFRA 口径一致时，仅用 <strong>2 小时</strong>即完成全部调整。这种预判力无法写进交接文档，只能靠持续在场沉淀。</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="pull-quote" style="margin-top:14px">
+          <span class="i18n-en">A system in production is not a completed project. It is a living commitment.</span>
+          <span class="i18n-zh">生产环境里的系统不是“已完工的项目”，而是一份持续演进的长期承诺。</span>
+        </div>
+      </div>
+
+      <!-- Pane 2: Low-Code in the Age of AI -->
+      <div class="insight-pane" data-pane="ai">
+        <div class="insight-headline">
+          <span class="i18n-en">AI accelerates generation. Low-code enforces visibility. They solve different problems.</span>
+          <span class="i18n-zh">AI 加速代码生成，低代码强制逻辑可见——两者解决的是完全不同的问题。</span>
+        </div>
+        <p>
+          <span class="i18n-en">
+            When AI generates code that nobody fully designed and nobody fully understands, the black-box problem isn't solved — it's relocated. People argue "if AI can write it, AI can explain it." In regulated finance, that argument breaks down in three concrete ways:
+          </span>
+          <span class="i18n-zh">
+            当 AI 生成了一堆没人完整设计过、也没人彻底看懂的代码时，黑盒问题并没有被解决，只是被转移了。很多人说“AI 写的代码可以让 AI 自己来解释”，但在强监管金融场景下，这种说法在三个硬约束面前完全站不住脚：
+          </span>
+        </p>
+
+        <div class="insight-cols">
+          <div class="insight-mini">
+            <div class="insight-mini-k">01 · AUDITABILITY</div>
+            <div class="insight-mini-t"><span class="i18n-en">"AI explained it" is not an audit trail</span><span class="i18n-zh">“我问了 AI”不是审计轨迹</span></div>
+            <p class="insight-mini-p">
+              <span class="i18n-en">When a regulator asks how a number was produced, a human who genuinely understands the lineage must defend it — not delegate the explanation to a probabilistic model.</span>
+              <span class="i18n-zh">当监管检查问某个数字怎么算出来的，必须由真正理解血缘的人当面解释并担责，而不能推给一个概率模型临时解读。</span>
+            </p>
+          </div>
+          <div class="insight-mini">
+            <div class="insight-mini-k">02 · DEPENDENCY</div>
+            <div class="insight-mini-t"><span class="i18n-en">A more fragile black box</span><span class="i18n-zh">制造更不稳定的新依赖链</span></div>
+            <p class="insight-mini-p">
+              <span class="i18n-en">Tomorrow's model may interpret edge cases differently or be unavailable at 11pm before a submission deadline. You've replaced a human black box with a less accountable one.</span>
+              <span class="i18n-zh">明天的模型可能换一种方式理解边界条件，或者在截止前夜不可用。这只是把“人的黑盒”换成了更不可控的“模型黑盒”。</span>
+            </p>
+          </div>
+          <div class="insight-mini">
+            <div class="insight-mini-k">03 · JUDGMENT</div>
+            <div class="insight-mini-t"><span class="i18n-en">Maintenance is judgment, not syntax</span><span class="i18n-zh">运维本质是判断，不是读代码</span></div>
+            <p class="insight-mini-p">
+              <span class="i18n-en">Deciding whether an anomaly is a data flaw or a rule change — and whether to absorb it at the model layer or reporting layer — requires human structural judgment.</span>
+              <span class="i18n-zh">判断一个异常是上游脏数还是口径变化、该在模型层还是报表层吸收，靠的是人对业务架构的深层判断，而非代码阅读速度。</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="pull-quote" style="margin-top:14px">
+          <span class="i18n-en">AI should accelerate design and configuration inside transparent environments — never replace structural visibility. Tools can replace what you do; they cannot replace how you think.</span>
+          <span class="i18n-zh">AI 应该在白盒透明的架构内加速设计与配置，绝不该以牺牲可见性来换取速度。工具能替代你“做什么”，但替代不了你“怎么想”。</span>
+        </div>
+      </div>
+
+      <!-- Pane 3: Origin & Counterintuitive Truth -->
+      <div class="insight-pane" data-pane="origin">
+        <div class="insight-headline">
+          <span class="i18n-en">The most durable form of job security is building things that don't need you.</span>
+          <span class="i18n-zh">最牢固的职业安全感，恰恰来自于“打造不再需要你的系统”。</span>
+        </div>
+        <p>
+          <span class="i18n-en">
+            Sustainable Digitalisation didn't start as a textbook framework — it started as a fear. At a previous bank (the OD/EL project), I inherited an undocumented regulatory process where the predecessor had vanished and the logic lived nowhere except inside opaque files. I spent months reverse-engineering what should have taken days.
+          </span>
+          <span class="i18n-zh">
+            “可持续数字化”最初并不是什么高大上的管理框架，而是源于一次切肤之痛。在上一家银行（OD/EL 项目）时，我接手了一套没有任何文档、前任已离职的报送流程，被迫花了好几个月逆向工程原本几天就能搞懂的逻辑。
+          </span>
+        </p>
+        <p>
+          <span class="i18n-en">
+            That experience permanently rewired my engineering constraint: <strong>whatever I build, it cannot depend on me to survive.</strong> Every system you build that keeps running after you leave doesn't make you dispensable — it proves your value lies in architectural thinking rather than manual heroism. And thinking, unlike doing, compounds.
+          </span>
+          <span class="i18n-zh">
+            那次经历彻底重塑了我的工程底线：<strong>无论我建什么，它都不能靠绑架我来存活。</strong>每一套在你离开后依然稳健运转的系统，都不会让你变得廉价——它恰恰证明你的核心价值在“顶层思考与架构”，而不是靠个人英雄主义守着一亩三分地。干活不可复利，但思考可以。
+          </span>
+        </p>
+        <div class="pull-quote" style="margin-top:14px">
+          <span class="i18n-en">I left. The system kept running. Then the platform retired — and the methodology kept running.</span>
+          <span class="i18n-zh">我离开了，系统照常运转；后来软件退役了，方法论依然在运转。</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Companion Case Study & Repo Footer -->
+    <div class="cta-grid">
+      <div class="cta-box">
+        <div>
+          <div class="cta-title">
+            <span class="i18n-en">Companion Case Study: The 2021 Prequel</span>
+            <span class="i18n-zh">姊妹实战案例：2021 年前传</span>
+          </div>
+          <div class="cta-desc">
+            <span class="i18n-en">See where this handover-first philosophy began in the 2021 prequel (OD/EL), or return to the 5-act visual story page.</span>
+            <span class="i18n-zh">回看这套理念诞生的 2021 年前传实战（OD/EL），或返回 5 幕故事总览页。</span>
+          </div>
+        </div>
+        <div class="cta-actions">
+          <a href="https://jonathanzhuxh.github.io/projects/odel/" class="cta-btn">
+            <span class="i18n-en">← Prequel: OD/EL</span><span class="i18n-zh">← 前传：OD/EL</span>
+          </a>
+          <a href="./" class="cta-btn secondary">
+            <span class="i18n-en">Back to Story Page</span><span class="i18n-zh">返回故事页</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="cta-box">
+        <div>
+          <div class="cta-title">
+            <span class="i18n-en">Source Repository</span>
+            <span class="i18n-zh">GitHub 源码仓库</span>
+          </div>
+          <div class="cta-desc">
+            <span class="i18n-en">Inspect the interactive bilingual case study source code and version history on GitHub.</span>
+            <span class="i18n-zh">在 GitHub 仓库中查看本双语交互式案例站点的源码与版本演进记录。</span>
+          </div>
+        </div>
+        <div class="cta-actions">
+          <a href="https://github.com/jonathanzhuxh/jonathanzhuxh.github.io/tree/main/projects/crra" target="_blank" rel="noopener noreferrer" class="cta-btn secondary">
+            <span class="i18n-en">View CRRA on GitHub →</span><span class="i18n-zh">前往 CRRA 仓库 →</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <a href="https://jonathanzhuxh.github.io/">← Jonathan Zhu</a> &nbsp;·&nbsp; Singapore
+</footer>
+
+<script>
+  // ==================== DATA DEFINITIONS (EN + ZH) ====================
+  const BA_DATA = {
+    close: {
+      before: {
+        pill: { en: 'Before · Legacy 1.0', zh: '改造前 · 旧系统 1.0' },
+        time: { en: '6+ FTE · 11pm Panic', zh: '6+ 人力 · 晚 11 点救火' },
+        steps: {
+          en: [
+            'Pull fragmented extracts from multiple tables where business facts and regulatory rules are tangled together.',
+            'Manually maintain 12+ workaround Excel spreadsheets to patch upstream gaps and classification overrides.',
+            'Run manual reconciliation against the General Ledger — discrepancies surface hours before the deadline.',
+            'Call the one veteran who remembers the hidden formulas; submit under extreme stress with zero audit trail.'
+          ],
+          zh: [
+            '从多张混杂了业务数据与监管逻辑的旧表中手工拉数，口径互相打架。',
+            '人工维护十几张“打补丁”的 Excel 表来填补上游缺口与特殊分类。',
+            '全靠手工与财务总账（GL）核对，往往在报送截止前几小时才爆出差异。',
+            '只能紧急联系唯一记得暗坑公式的老员工救火，顶着高压提交，几乎没有可审计轨迹。'
+          ]
+        },
+        verdict: {
+          en: 'Result: Slow, fragile, un-auditable — fails right before submission.',
+          zh: '结果：耗时、脆弱、不可审计，总在截止前夜崩盘。'
+        }
+      },
+      after: {
+        pill: { en: 'After · CRRA 2.0', zh: '改造后 · CRRA 2.0' },
+        time: { en: '48h Earlier · 3+ FTE Saved', zh: '提前 48 小时 · 净省 3+ 人力' },
+        steps: {
+          en: [
+            'One scheduled trigger fires Auto Query from a single unified Data Warehouse feed (3+6 Data Model).',
+            'Data Quality Control & GL Reconciliation execute automatically before any report starts generating.',
+            'If an exception requires human judgment, it routes to the single Manual Amend loop — clean, logged, re-verified.',
+            'NFRA, PBOC, and 20+ branch reports generate in parallel with 100% automated cross-report validation.'
+          ],
+          zh: [
+            '单一调度触发 Auto Query，从统一数仓入口拉取 3+6 数据模型。',
+            '在生成任何报表前，自动完成数据质量巡检与总分核对（GL Recon），把脏数据挡在门外。',
+            '真正需要人工判断的极少数例外，进入唯一可控的 Manual Amend 闭环，留痕修正并自动复检。',
+            'NFRA、PBOC 与 20+ 分行报表并行自动生成，100% 通过跨表勾稽校验后直接交卷。'
+          ]
+        },
+        verdict: {
+          en: 'Result: 900+ reports delivered 48 hours earlier with full end-to-end lineage.',
+          zh: '结果：900+ 报表提前 48 小时交付，全链路透明可审计。'
+        }
+      }
+    },
+    policy: {
+      before: {
+        pill: { en: 'Before · Legacy 1.0', zh: '改造前 · 旧系统 1.0' },
+        time: { en: 'Weeks of IT Wait', zh: '数周 IT 排期等待' },
+        steps: {
+          en: [
+            'Regulator issues an off-cycle rule update (e.g., new "Digital Economy" or "Agriculture" loan classification).',
+            'Business team writes a formal IT Change Request because field logic is hardcoded inside IT-owned tables.',
+            'Modifying one table breaks three downstream reports because business data and rules aren\'t separated.',
+            'While waiting weeks for IT release, Finance builds yet another temporary Excel workaround.'
+          ],
+          zh: [
+            '监管突发新口径（如新增“数字经济”或“涉农贷款”统计分类）。',
+            '因为逻辑写死在 IT 管辖的数据库表里，业务必须提正式 IT 变更单排队。',
+            '业务数据与规则耦合，改一处字段常常连带弄坏下游三张报表。',
+            '为了赶报送窗口，财务团队被迫再新建一张临时 Excel，系统越来越臃肿。'
+          ]
+        },
+        verdict: {
+          en: 'Result: Every regulatory update permanently increases technical debt.',
+          zh: '结果：每一次监管更新，都在永久性地增加系统技术债。'
+        }
+      },
+      after: {
+        pill: { en: 'After · CRRA 2.0', zh: '改造后 · CRRA 2.0' },
+        time: { en: 'Fast · Zero IT Wait', zh: '极速响应 · 零 IT 排期' },
+        steps: {
+          en: [
+            'Regulator issues a new reporting rule or classification definition.',
+            'If the required data is already covered by the 3+6 Data Model Layer, Finance simply updates the downstream Low-Code Automation Suite (or config tables).',
+            'If a brand-new attribute is not yet in the model, pre-reserved fields serve as an immediate manual temporary workaround until IT adds it cleanly.',
+            'Next automated Dataiku run propagates the update cleanly across NFRA, PBOC, and Regional reports.'
+          ],
+          zh: [
+            '监管发布新的报表口径或统计分类规则。',
+            '只要所需字段已在 3+6 数据模型层覆盖范围内，财务只需调整下游低代码自动化套件（或配置表）即可快速满足，无需动数仓模型。',
+            '若遇到模型层尚未覆盖的全新字段，提前设计的预留字段可立刻作为手工临时方案顶上，彻底不卡报送窗口。',
+            '下一次 Dataiku 自动跑批即刻生效，NFRA、PBOC 和分行报表同步更新。'
+          ]
+        },
+        verdict: {
+          en: 'Result: Regulatory agility shifts from weeks of IT tickets to rapid business-owned iteration.',
+          zh: '结果：合规响应速度从“数周 IT 排期”变为“业务自主快速迭代”。'
+        }
+      }
+    },
+    handover: {
+      before: {
+        pill: { en: 'Before · Legacy 1.0', zh: '改造前 · 旧系统 1.0' },
+        time: { en: 'Single Point of Failure', zh: '单点人员依赖' },
+        steps: {
+          en: [
+            'Calculations live inside undocumented scripts and nested Excel macros.',
+            'When an output number looks wrong, the only diagnostic tool is asking the person who built it.',
+            'When that person leaves or rotates, institutional memory vanishes overnight.',
+            'The replacement spends months reverse-engineering — or gives up and starts another rebuild.'
+          ],
+          zh: [
+            '核心计算逻辑藏在没有文档的脚本和层层嵌套的 Excel 宏里。',
+            '一旦报表数字对不上，唯一的排查手段就是“打电话问当年写它的人”。',
+            '核心人员一旦离职或轮岗，机构记忆一夜归零。',
+            '接任者要么花几个月痛苦逆向工程，要么干脆推倒重来，陷入死循环。'
+          ]
+        },
+        verdict: {
+          en: 'Result: When the builder leaves, the system stops.',
+          zh: '结果：建系统的人一走，系统就停摆。'
+        }
+      },
+      after: {
+        pill: { en: 'After · CRRA 2.0', zh: '改造后 · CRRA 2.0' },
+        time: { en: '0 Disruption · Survived Platform Exit', zh: '0 中断 · 穿越平台更迭' },
+        steps: {
+          en: [
+            'Visual low-code pipelines map 1:1 to business logic — every filter, join, and check is inspectable.',
+            'Handover documentation on Confluence explains the "why" behind every rule, not just click steps.',
+            'Non-technical Finance users were trained to own and maintain the system before I left.',
+            'Two years later, when Dataiku retired bank-wide, the team migrated the transparent logic to a new tool instead of reverting.'
+          ],
+          zh: [
+            '可视化低代码流水线与业务逻辑 1:1 对应，每一步筛选、关联和校验都清晰可见。',
+            'Confluence 交接文档写清每一条规则“为什么这样设”，而不只是操作截图。',
+            '离职前完成业务团队实战赋能，非技术背景的财务同事即可独立运维。',
+            '两年后底层平台 Dataiku 退役，团队直接按清晰血缘迁移到新工具，未退回手工。'
+          ]
+        },
+        verdict: {
+          en: 'Result: Outlived its creator, then outlived its software platform.',
+          zh: '结果：活得比我任期更长，甚至活得比底层软件平台更长。'
+        }
+      }
+    }
+  };
+
+  const TRACE_INFO = {
+    all: {
+      cls: '',
+      en: 'Showing the complete CRRA architecture: Bank Data Warehouse (3+6 Model) feeding 50+ low-code Dataiku pipelines across Control & Reporting modules.',
+      zh: '当前为 CRRA 全景架构：上方为银行数仓（3+6 数据模型），下方为 Dataiku 低代码环境（50+ 流水线，分为核心控制模块与三大并行报送引擎）。'
+    },
+    green: {
+      cls: 'mode-green',
+      en: 'Automated Main Flow (Green): One scheduled trigger runs Auto Query → Data Quality & GL Reconciliation → Data Service → Parallel NFRA, PBOC & Regional report generation with zero human coordination.',
+      zh: '绿色全自动主链路：单一调度触发 Auto Query → 自动数据质量与总分核对 → Data Service 分发 → NFRA、PBOC、分行三大报送引擎并行跑批，全程无需人工介入。'
+    },
+    red: {
+      cls: 'mode-red',
+      en: '11pm Anomaly Rescue Loop (Red): The ONLY human touchpoint. When Data Quality flags an upstream error, the operator reviews it in Manual Amend → uploads a patch to the 1:1 Amend Tables → re-runs DQ until 100% clean.',
+      zh: '红色人工纠偏安全阀：全系统唯一允许人工碰数据的闭环。当 DQ 拦截到上游错数时，操作员在 Manual Amend 核查并上传补丁至 1:1 调整表，随后自动复检直至 100% 通过。'
+    },
+    blue: {
+      cls: 'mode-blue',
+      en: 'PBOC Auto Rounding Loop (Blue): PBOC requires strict rounding & zero-suppression rules that can shift aggregated totals. This intentional feedback loop feeds rounding adjustments back to Auto Query to keep all reports mathematically consistent.',
+      zh: '蓝色 PBOC 尾差回环：央行报送对四舍五入和零值处理有严苛要求，尾差可能影响汇总勾稽。此回环将自动调平后的尾差传回 Auto Query，确保整套报表严丝合缝。'
+    }
+  };
+
+  const NODE_DATA = {
+    sources: {
+      tag: { en: 'Upstream Input', zh: '上游数据源' },
+      title: { en: 'Bank General Data Model + Transaction Systems', zh: '银行通用数据模型 + 交易处理系统' },
+      plain: {
+        en: 'The raw "ingredients" from the bank\'s core database: every corporate client, loan contract, and repayment record. Everything enters through ONE single front door so different reports never start from different numbers.',
+        zh: '银行底层核心数据库里的“原材料”（客户信息、贷款台账、交易明细）。所有上游数据被收口到唯一入口，彻底杜绝“A 报表和 B 报表从一开始取数就不同源”的问题。'
+      },
+      deep: {
+        en: 'The Bank General Data Model is the primary source of truth. Where general warehouse schemas lack specific China regulatory attributes (e.g., collateral sub-types or specific deal flags), supplementary transaction-process system data in the same warehouse fills the gap before entering Layer 1.',
+        zh: '以行内通用数据模型为主源；针对通用模型缺失的中国本地监管字段（如细化担保方式、特定交易标识），由同数仓内的交易处理系统数据补充，经统一入口汇入核心层。'
+      },
+      snippetLabel: { en: 'Ingestion Contract', zh: '接入契约示意' },
+      snippet: `SOURCE_1: dw_bank_general_model (Primary Truth)\nSOURCE_2: dw_tx_process_system  (Regulatory Gap Fill)\nINGESTION: Single Entry -> CRRA Core Tables (Daily/Monthly)`
+    },
+    core_tables: {
+      tag: { en: 'Layer 1 · Core Model', zh: '第一层 · 核心本表' },
+      title: { en: '3 Core Tables (Corp_Cust, Corp_Loan, Indiv_Loan)', zh: '3 张核心本表（纯业务事实层）' },
+      plain: {
+        en: 'Clean, stable records of objective business facts — who the customer is, how much was lent, interest rate, overdue status. They know NOTHING about changing regulatory rules, so policy updates never break them.',
+        zh: '只记录客观发生的业务事实——客户是谁、贷了多少钱、利率多少、是否逾期。这 3 张表完全不掺杂多变的监管口径，因此监管怎么改政策，都不会动摇底层数据。'
+      },
+      deep: {
+        en: 'Corp_Cust (1 record/entity, PK) joins to Corp_Loan (1 record/loan note) in a star schema. Indiv_Loan deliberately collapses individual PII into the transaction table to avoid creating a centralised, queryable PII store — an architectural risk-reduction decision.',
+        zh: 'Corp_Cust（一户一行）与 Corp_Loan（一笔借据一行）构成星型关联；Indiv_Loan 则刻意不建独立个人客户表，将个人敏感信息（PII）下沉至交易表，从架构层面消除集中泄露风险。'
+      },
+      snippetLabel: { en: 'Schema Overview', zh: '结构概览' },
+      snippet: `Corp_Cust  (PK: cust_id)   -- Legal entity attributes\nCorp_Loan  (FK: cust_id)   -- Corporate loan notes (Star)\nIndiv_Loan (PK: loan_id)   -- Retail loans (PII collapsed)`
+    },
+    amend_tables: {
+      tag: { en: 'Layer 2 · Agility Layer', zh: '第二层 · 弹性规则层' },
+      title: { en: '6 CRRA Amend Tables (3 Mirrors + 3 Special Rules)', zh: '6 张调整表（3 张镜像纠偏 + 3 张特殊规则）' },
+      plain: {
+        en: 'The shock absorber. Whenever upstream data has a mistake or a regulator invents a new reporting label, Finance staff edit these 6 simple tables directly — no IT tickets, no code changes, no weeks of waiting.',
+        zh: '整套系统的“减震器”。不管是上游系统突然报错，还是监管临时加新标签，财务团队只需直接改这 6 张标准表即可生效——不用提 IT 需求、不用改代码、不用等排期。'
+      },
+      deep: {
+        en: '3 Mirror Tables share the exact column schema of the 3 Core Tables for self-service overrides. 3 Special Rule Tables isolate volatile policy classifications (SP_Industry), non-standard entities designed to self-retire (SP_CustID), and legacy product anomalies (SP_Deal).',
+        zh: '3 张镜像表与本表字段 1:1 完全一致，支持批量覆盖纠偏；3 张特殊规则表分别承接高频变动政策标签（SP_Industry）、可随上游改善自动退役的实体例外（SP_CustID）与历史遗留产品隔离（SP_Deal）。'
+      },
+      snippetLabel: { en: 'Override Priority Logic', zh: '覆盖优先级逻辑' },
+      snippet: `COALESCE(amend.field_val, core.field_val) AS final_val\n-- Core table remains untouched; every override is auditable.`
+    },
+    auto_query: {
+      tag: { en: 'Control · Entry Gate', zh: '控制层 · 唯一入口' },
+      title: { en: 'Auto Query', zh: 'Auto Query（自动统一取数）' },
+      plain: {
+        en: 'The starting gun. One scheduled click pulls the latest merged data (Core + Amend) from the warehouse and kicks off the entire 50+ pipeline chain automatically.',
+        zh: '发令枪。单一调度触发后，自动从数仓拉取已合并调整规则的统一视图，并串联启动下游全部 50+ 流水线，无需人工盯盘。'
+      },
+      deep: {
+        en: 'Acts as the sole interface between Dataiku and the Bank Data Warehouse. Orchestrated via Dataiku Scenarios so every downstream module (DQ, NFRA, PBOC, Regional) operates on the exact same frozen data snapshot.',
+        zh: 'Dataiku 与银行数仓之间的唯一接口，通过 Dataiku Scenarios 编排触发，确保下游所有模块（质检、NFRA、PBOC、分行）均基于同一份冻结快照运算。'
+      },
+      snippetLabel: { en: 'Scenario Trigger', zh: '调度链示意' },
+      snippet: `TRIGGER: Monthly_Close_Scenario\n  1. Pull CRRA_Unified_View (Core + Amend)\n  2. Fire Data_Quality_Control immediately`
+    },
+    dq_control: {
+      tag: { en: 'Control · Quality Gate', zh: '控制层 · 质量门禁' },
+      title: { en: 'Data Quality Control & GL Reconciliation', zh: '数据质量门禁与总分核对（GL Recon）' },
+      plain: {
+        en: 'The automated customs inspector. Before a single report is generated, it checks for missing fields, weird outliers, and verifies that total loan balances match the bank\'s official General Ledger to the cent.',
+        zh: '全自动“海关安检”。在生成任何一张报表之前，自动拦截缺失字段、异常值，并将模型里的贷款总额与银行财务总账（GL）精确核对到分，绝不让错数流进报表。'
+      },
+      deep: {
+        en: 'Bound directly to Auto Query — runs automatically on every pull. Catches GL-to-subledger discrepancies at the source rather than during regulatory review. Every production submission must pass 100% of automated DQ and GL reconciliation gates.',
+        zh: '与 Auto Query 强绑定，每次取数自动执行。把过去在交卷前才发现的总分不平问题提前到源头拦截；生产环境要求 100% 通过校验规则方可放行。'
+      },
+      snippetLabel: { en: 'Sample GL Recon Gate', zh: '总分核对规则样例' },
+      snippet: `CHECK_GL_01: ABS(SUM(Corp_Loan.bal) - GL_1301_Total) == 0.00\nCHECK_DQ_04: Corp_Cust.industry_code IS NOT NULL\nSTATUS: FAIL -> Route flagged rows to Manual Amend`
+    },
+    data_service: {
+      tag: { en: 'Control · Distribution', zh: '控制层 · 统一分发' },
+      title: { en: 'Data Service', zh: 'Data Service（受控数据分发）' },
+      plain: {
+        en: 'The clean handoff station. Once data passes all quality checks, Data Service hands the exact same validated dataset to the NFRA, PBOC, and Regional teams in parallel.',
+        zh: '标准中转站。数据通过全部安检后，由它把同一份完全干净、校验通过的底表并行分发给 NFRA、PBOC 和分行三大报送引擎。'
+      },
+      deep: {
+        en: 'Decouples the control layer from downstream report logic. Because all three regulatory modules consume from this single validated handoff, cross-framework contradictions (like NFRA 1104 vs EAST) disappear structurally.',
+        zh: '将控制层与下游报表逻辑彻底解耦。由于所有监管框架均消费这一份受控数据集，跨框架数据打架（如 1104 与 EAST 长期对不平）从结构上被消除。'
+      },
+      snippetLabel: { en: 'Controlled Handoff', zh: '分发契约' },
+      snippet: `IF dq_status == 'PASS':\n  DISTRIBUTE -> [NFRA_Module, PBOC_Module, Regional_Module]`
+    },
+    manual_amend: {
+      tag: { en: 'Control · Safety Valve', zh: '控制层 · 唯一人工入口' },
+      title: { en: 'Manual Amend (4-Step Containment Loop)', zh: 'Manual Amend（四步可控人工纠偏）' },
+      plain: {
+        en: 'You can\'t automate human judgment, so instead of banning humans, we gave them ONE safe, auditable lane: inspect flagged errors → prepare the fix → upload to Amend Tables → auto-recheck until green.',
+        zh: '你无法完全自动化人类判断，但可以把人工干预关进唯一安全、可审计的“笼子”里：看质检报错 → 准备修正表 → 上传至调整表 → 自动复检直到全绿。'
+      },
+      deep: {
+        en: 'A deliberate containment design: restricts direct human data modification to a single logged workflow. Operators never edit final report cells in Excel; every correction flows back into the warehouse Amend Tables so all 900+ reports stay in sync.',
+        zh: '刻意的风险隔离设计：严禁在最终报表 Excel 里手工改数。所有修正必须回流至数仓调整表并重新跑通校验，确保 900+ 报表始终同源一致。'
+      },
+      snippetLabel: { en: '4-Step Safe Loop', zh: '四步纠偏闭环' },
+      snippet: `1. Review DQ Exception Report\n2. Generate patch in Manual Amend\n3. Upload to Warehouse Amend Table (Audit logged)\n4. Re-run Auto Query + DQ -> Verify 100% PASS`
+    },
+    nfra: {
+      tag: { en: 'Reporting · Regulator 1', zh: '报送引擎 · 金管总局' },
+      title: { en: 'NFRA Report Module (1104 Framework)', zh: 'NFRA 报送模块（1104 体系）' },
+      plain: {
+        en: 'Automatically generates all NFRA 1104 regulatory templates, compares them against last month to highlight big movements, archives a snapshot for auditors, and checks that numbers match across every table.',
+        zh: '自动生成全套 1104 监管报表，自动对比上期做异动分析，自动存档历史快照供审计追溯，并执行全套表间勾稽校验。'
+      },
+      deep: {
+        en: 'Chains report generation, prior-period movement analysis, History Storage, and Cross-Validation automatically. Because CRRA was designed from Day 1 with cross-department lineage in mind, Finance (1104) and Operations (EAST) draw from the exact same source — resolving their longstanding reconciliation gap at the root.',
+        zh: '将报表生成、环比异动分析、历史快照存储与表间校验串成自动化链条。由于从第一天就以跨部门“数出同源”为目标设计，财务部（1104）与业务部（EAST）从源头共享同一底表，从根本上消除了长期对账差异。'
+      },
+      snippetLabel: { en: 'Chained Pipeline', zh: '串联流程' },
+      snippet: `NFRA_Gen -> Movement_Analysis -> History_Snapshot\n                              -> Cross_Validation (100% Gate)`
+    },
+    pboc: {
+      tag: { en: 'Reporting · Regulator 2', zh: '报送引擎 · 人民银行' },
+      title: { en: 'PBOC Report Module', zh: 'PBOC 报送模块（央行体系）' },
+      plain: {
+        en: 'Generates all People\'s Bank of China reports with movement analysis, audit history, cross-checks, and automatic submission metadata formatting — from the exact same clean data as NFRA.',
+        zh: '基于与 NFRA 完全相同的干净底表，自动产出央行全套报表、异动分析、历史留档、跨表校验，并自动导出符合报送标准的元数据格式。'
+      },
+      deep: {
+        en: 'Mirrors the NFRA modular design (Report + Movement + History + Cross-Validation) while adding PBOC-specific metadata export formatting and connecting to the Auto Rounding engine.',
+        zh: '复用与 NFRA 同构的模块化设计，并额外内建央行专用的报送元数据导出模块，同时对接自动尾差调平引擎。'
+      },
+      snippetLabel: { en: 'PBOC Pipeline', zh: '央行串联流程' },
+      snippet: `PBOC_Gen + Metadata_Export -> History_Snapshot\n                           -> Cross_Validation -> Auto_Rounding`
+    },
+    auto_rounding: {
+      tag: { en: 'PBOC Special · Feedback Loop', zh: '央行专属 · 尾差回环' },
+      title: { en: 'PBOC Auto Rounding', zh: 'PBOC 自动尾差调平（反馈回环）' },
+      plain: {
+        en: 'When thousands of loans are rounded to the nearest ten-thousand RMB, the rounded parts sometimes stop adding up to the total by 0.01. This module fixes those rounding differences automatically and loops back so every table agrees.',
+        zh: '几千笔贷款汇总折算成万元并四舍五入后，明细加总经常和合计数差 0.01。这个模块会自动执行央行规定的尾差调平与去零规则，并将结果回传上游保持全表一致。'
+      },
+      deep: {
+        en: 'Handles PBOC-mandated rounding and zero-suppression adjustments. Because rounding adjustments can alter upstream aggregation totals, the feedback loop back into Auto Query is intentional and necessary for mathematical consistency across the full report set.',
+        zh: '自动处理央行强制的舍入与去零调整。由于尾差调整会反向影响上级汇总口径，刻意设计了一条回传至 Auto Query 的反馈回路，确保整套报表数学严密一致。'
+      },
+      snippetLabel: { en: 'Intentional Feedback Loop', zh: '刻意设计的反馈回路' },
+      snippet: `IF SUM(rounded_rows) != rounded_total:\n  APPLY PBOC_Rounding_Rule -> FEEDBACK to Auto_Query`
+    },
+    regional: {
+      tag: { en: 'Reporting · 20+ Branches', zh: '报送引擎 · 20+ 分行' },
+      title: { en: 'Regional Report Module', zh: '分行本地化报送模块（20+ 实体）' },
+      plain: {
+        en: 'Over 20 local branches each have regional regulators asking for slightly different local reports. Instead of 20 separate systems, they all plug into the same central engine.',
+        zh: '全国 20 多个分行实体各有属地监管的个性化报表需求。无需建 20 套系统，全部复用同一套中心数据底座，仅在末端按属地逻辑输出。'
+      },
+      deep: {
+        en: 'Applies jurisdiction-specific filters and templates across 20+ branch entities on top of the validated Data Service output — scaling to 900+ total report outputs (templates × entities) without duplicating ingestion or DQ logic.',
+        zh: '在统一校验通过的 Data Service 之上，按 20+ 分行实体的属地监管要求加载差异化模板，将总报送规模扩展至 900+ 张报表而零重复清洗逻辑。'
+      },
+      snippetLabel: { en: 'Scale Multiplier', zh: '规模复用' },
+      snippet: `900+ Reports = Report_Templates × 20+ Branch_Entities\nShared Ingestion + Shared DQ + Localised Output`
+    }
+  };
+
+  const MODEL_DATA = {
+    corp_cust: {
+      layer: 'core',
+      badge: { en: 'Layer 1 · Core Table', zh: '第一层 · 核心本表' },
+      name: 'Corp_Cust',
+      desc: {
+        en: 'One record per corporate legal entity. Stores slow-changing customer attributes (industry code, enterprise scale, unified social credit code, geography, credit limits). Extensible via computed fields without modifying base columns.',
+        zh: '一户企业一行记录（唯一主键）。存放低频变动的客户基础属性（国标行业、企业规模、统一社会信用代码、注册地区、授信额度），可通过计算字段扩展而不破坏表结构。'
+      },
+      why: {
+        en: 'Why separate from Corp_Loan? Customer attributes rarely change, while loan transactions change daily. Separating them into a star schema means updating a client\'s scale propagates to all their loans automatically.',
+        zh: '为什么要和贷款表拆开？客户属性几个月才变一次，贷款借据天天在变。拆成星型模型后，客户属性一处更新，名下所有贷款自动生效。'
+      },
+      cols: [
+        { k: 'cust_id', tag: 'PK' }, { k: 'entity_name' }, { k: 'gb_industry' }, { k: 'ent_scale' }, { k: 'region_code' }
+      ],
+      rows: [
+        ['C-10042', 'Apex Mfg Co. (Anon)', 'C3910', 'Medium', '310000'],
+        ['C-10089', 'Harbor Agri Ltd. (Anon)', 'A0111', 'Small', '440300'],
+        ['C-10115', 'CloudGrid Tech (Anon)', 'I6510', 'Micro', '110000']
+      ]
+    },
+    corp_loan: {
+      layer: 'core',
+      badge: { en: 'Layer 1 · Core Table', zh: '第一层 · 核心本表' },
+      name: 'Corp_Loan',
+      desc: {
+        en: 'Transaction-level granularity: one record per loan note, linked to Corp_Cust via cust_id in a star schema. Captures branch, currency, principal, balance, interest rate, overdue days, five-tier classification, and collateral type.',
+        zh: '借据级细粒度：一笔贷款借据一行，通过 cust_id 与 Corp_Cust 关联。涵盖所属分行、币种、本金、余额、利率、逾期天数、五级分类与担保方式。'
+      },
+      why: {
+        en: 'Why deliberate denormalisation? Keeping collateral type and key metrics directly on the loan note avoided months of over-normalised table joins and let the system ship in 3 months.',
+        zh: '为何适度反范式？把担保方式等核心字段直接保留在借据层，避免过度拆表带来数月开发延期，确保 3 个月内按期投产。'
+      },
+      cols: [
+        { k: 'loan_id', tag: 'PK' }, { k: 'cust_id', tag: 'FK' }, { k: 'branch' }, { k: 'ccy' }, { k: 'balance_rmb' }, { k: 'five_tier' }
+      ],
+      rows: [
+        ['LN-88201', 'C-10042', 'SH-01', 'CNY', '15,000,000.00', 'Pass'],
+        ['LN-88245', 'C-10089', 'SZ-02', 'CNY', '4,200,000.00', 'Pass'],
+        ['LN-88310', 'C-10115', 'BJ-01', 'USD', '8,650,000.00', 'Special Mention']
+      ]
+    },
+    indiv_loan: {
+      layer: 'core',
+      badge: { en: 'Layer 1 · Core Table', zh: '第一层 · 核心本表' },
+      name: 'Indiv_Loan',
+      desc: {
+        en: 'Retail loan transactions with NO separate individual customer master table. Minimal required customer attributes are collapsed directly into the transaction record.',
+        zh: '个人贷款交易表，刻意不建独立的个人客户主表。监管必需的少量个人维度直接下沉至交易记录内。'
+      },
+      why: {
+        en: 'Privacy & Risk Reduction by Design: A standalone individual customer table would create a centralised, queryable PII store with zero operational need. Collapsing it eliminates that attack surface at the architectural level.',
+        zh: '架构级隐私降险：单独建个人客户表会在数仓中制造一个集中可查的 PII 高危库，毫无业务必要。将其下沉到借据表，从源头消除数据泄露攻击面。'
+      },
+      cols: [
+        { k: 'loan_id', tag: 'PK' }, { k: 'branch' }, { k: 'product_type' }, { k: 'balance_rmb' }, { k: 'overdue_days' }, { k: 'pii_store' }
+      ],
+      rows: [
+        ['IL-50112', 'SH-01', 'Mortgage', '2,450,000.00', '0', 'Collapsed (No Master)'],
+        ['IL-50198', 'GZ-03', 'Auto Loan', '185,000.00', '12', 'Collapsed (No Master)']
+      ]
+    },
+    mirror_amend: {
+      layer: 'amend',
+      badge: { en: 'Layer 2 · 3 Mirror Tables', zh: '第二层 · 3 张 1:1 镜像表' },
+      name: 'Corp_Cust_Amend / Corp_Loan_Amend / Indiv_Loan_Amend',
+      desc: {
+        en: 'Structurally identical to the 3 Core Tables, column for column. When upstream systems send a wrong value at 11pm before a deadline, business users write the corrected row here — instantly overriding the core value downstream.',
+        zh: '与 3 张核心本表字段 1:1 完全一致。当报送前夜上游系统突然传错数据时，业务人员直接把修正行写入镜像表，下游自动优先覆盖，全程留痕。'
+      },
+      why: {
+        en: 'Why mirrors instead of a custom exception UI? Zero IT development, zero learning curve for anyone who already knows the core tables, and supports fast batch corrections.',
+        zh: '为什么用镜像表代替定制异常系统？零 IT 开发成本、零学习门槛（懂本表就会填），且支持在紧急窗口内一次批量修正多字段。'
+      },
+      cols: [
+        { k: 'loan_id', tag: 'PK' }, { k: 'five_tier (override)' }, { k: 'amend_reason' }, { k: 'updated_by' }
+      ],
+      rows: [
+        ['LN-88310', 'Pass', 'Upstream feed lag — credit committee approved', 'fin_ops_02']
+      ]
+    },
+    sp_industry: {
+      layer: 'amend',
+      badge: { en: 'Layer 2 · Policy Rule Table', zh: '第二层 · 政策分类映射表' },
+      name: 'SP_Industry',
+      desc: {
+        en: 'Maps standard industry codes to fast-changing regulatory policy tags (e.g., Digital Economy, Green Finance, Agricultural Loans, Strategic Emerging Industries).',
+        zh: '将国标行业代码映射到高频变动的监管政策标签（如数字经济、绿色金融、涉农贷款、战略性新兴产业等）。'
+      },
+      why: {
+        en: 'Policy Elasticity: Regulators frequently redefine policy sectors. Isolating these mappings here means core tables and pipeline code never change when a new policy circular drops.',
+        zh: '政策弹性隔离：监管经常调整扶持行业口径。把映射关系独立到这张表里，新政策下发时只需改几行配置，核心表和流水线代码一行不改。'
+      },
+      cols: [
+        { k: 'gb_industry', tag: 'PK' }, { k: 'digital_econ_flag' }, { k: 'agri_loan_flag' }, { k: 'effective_date' }
+      ],
+      rows: [
+        ['I6510', 'Y (Core Digital)', 'N', '2024-01-01'],
+        ['A0111', 'N', 'Y (Agri-Primary)', '2023-07-01'],
+        ['C3910', 'Y (Smart Mfg)', 'N', '2024-01-01']
+      ]
+    },
+    sp_custid: {
+      layer: 'amend',
+      badge: { en: 'Layer 2 · Self-Retiring Rules', zh: '第二层 · 可退役例外表' },
+      name: 'SP_CustID',
+      desc: {
+        en: 'Handles edge-case legal entities with non-standard regulatory reporting requirements (e.g., special sovereign/platform entities).',
+        zh: '专门处理少数具有非标监管报送要求的特殊客户实体（如特定平台或主权类机构）。'
+      },
+      why: {
+        en: 'Designed to Self-Retire: Instead of polluting main pipelines with "if cust_id == X" hardcoding, exceptions are quarantined here and automatically shrink as upstream data quality improves.',
+        zh: '为“自动退役”而设计：绝不在主流程里写死 if cust_id == X，而是把例外隔离在此，随着上游源数据质量改善，这张表会自然变空并退役。'
+      },
+      cols: [
+        { k: 'cust_id', tag: 'PK' }, { k: 'override_sector' }, { k: 'expiry_review' }
+      ],
+      rows: [
+        ['C-90012', 'Public_Infra_Special', 'Retire when core CRM updated']
+      ]
+    },
+    sp_deal: {
+      layer: 'amend',
+      badge: { en: 'Layer 2 · Legacy Isolation', zh: '第二层 · 历史遗留隔离表' },
+      name: 'SP_Deal',
+      desc: {
+        en: 'Isolates legacy system anomalies and non-standard historical product lines that cannot be classified through standard logic.',
+        zh: '隔离历史遗留系统异常与无法走常规分类逻辑的非标旧产品交易。'
+      },
+      why: {
+        en: 'Keeps the Main Pipeline Clean: Every bank has 5-year-old legacy deals that break standard rules. Quarantining them in SP_Deal prevents legacy noise from distorting the architecture for 99% of normal business.',
+        zh: '保护主干道洁净：每家银行都有几笔打破常规的历史遗留交易。把它们关进 SP_Deal 隔离区，避免 1% 的历史包袱污染 99% 的标准流水线。'
+      },
+      cols: [
+        { k: 'loan_id', tag: 'PK' }, { k: 'legacy_product_map' }, { k: 'notes' }
+      ],
+      rows: [
+        ['LN-00419', 'Trade_Fin_Legacy_A', 'Pre-2019 migrated deal; matures 2025']
+      ]
+    }
+  };
+
+  const STRESS_DATA = {
+    base: {
+      impact: [], safe: [], focus: null,
+      text: { en: '', zh: '' }
+    },
+    policy: {
+      impact: ['sp_industry'],
+      safe: ['corp_cust', 'corp_loan', 'indiv_loan'],
+      focus: 'sp_industry',
+      text: {
+        en: 'Policy Update Absorbed: Business user adds 2 mapping rows in SP_Industry (highlighted in amber). All 3 Core Tables (green) stay 100% untouched — zero IT tickets, zero code changes, same-day rollout across all 900+ reports.',
+        zh: '新规已被优雅吸收：业务人员仅需在 SP_Industry（琥珀色高亮）中新增 2 行映射配置；3 张核心业务本表（绿色保护）纹丝不动——零 IT 工单、零代码改动，当天同步生效至 900+ 张报表。'
+      }
+    },
+    error: {
+      impact: ['mirror_amend'],
+      safe: ['corp_cust', 'corp_loan', 'indiv_loan'],
+      focus: 'mirror_amend',
+      text: {
+        en: '11pm Error Contained: Data Quality Control flags a bad upstream feed. Operator writes the verified correction into the 1:1 Mirror Amend Table (amber) and re-runs DQ. Core tables remain clean; audit trail is preserved; deadline met without panic.',
+        zh: '晚 11 点错数已被安全拦截：质检门禁标出上游异常后，操作员将核实后的修正行写入 1:1 镜像调整表（琥珀色高亮）并自动复检。核心表不被污染、全程留痕，从容按时交卷。'
+      }
+    }
+  };
+
+  // ==================== STATE & RENDERERS ====================
+  let currentScenario = 'close';
+  let currentTrace = 'all';
+  let currentNode = 'core_tables';
+  let currentTable = 'corp_cust';
+  let currentStress = 'base';
+
+  function getLang() {
+    return document.documentElement.getAttribute('data-lang') === 'zh' ? 'zh' : 'en';
+  }
+
+  function renderBA() {
+    const lang = getLang();
+    const d = BA_DATA[currentScenario];
+    const html = ['before', 'after'].map(side => {
+      const s = d[side];
+      const items = s.steps[lang].map((txt, i) =>
+        `<li><span class="ba-step-idx">${i + 1}</span><span>${txt}</span></li>`
+      ).join('');
+      return `
+        <div class="ba-card ${side}">
+          <div class="ba-head">
+            <span class="ba-pill">${s.pill[lang]}</span>
+            <span class="ba-time">${s.time[lang]}</span>
+          </div>
+          <ul class="ba-steps">${items}</ul>
+          <div class="ba-verdict">${s.verdict[lang]}</div>
+        </div>
+      `;
+    }).join('');
+    document.getElementById('baContainer').innerHTML = html;
+  }
+
+  function renderInspector() {
+    const lang = getLang();
+    const n = NODE_DATA[currentNode];
+    const plainTitle = lang === 'zh' ? '给非技术读者：它是干嘛的？' : 'Plain-English Role (For Everyone)';
+    const deepTitle  = lang === 'zh' ? '技术与业务深挖：底层机制' : 'Technical & Business Deep-Dive';
+
+    document.getElementById('nodeInspector').innerHTML = `
+      <div class="inspector-kicker">
+        <span class="inspector-tag">${n.tag[lang]}</span>
+      </div>
+      <div class="inspector-title">${n.title[lang]}</div>
+      <div class="layer-card plain">
+        <div class="layer-card-label">${plainTitle}</div>
+        <p>${n.plain[lang]}</p>
+      </div>
+      <div class="layer-card deep">
+        <div class="layer-card-label">${deepTitle}</div>
+        <p>${n.deep[lang]}</p>
+      </div>
+      <div class="code-snippet-label">${n.snippetLabel[lang]}</div>
+      <div class="code-snippet">${n.snippet}</div>
+    `;
+  }
+
+  function applyTrace() {
+    const lang = getLang();
+    const stage = document.getElementById('svgStage');
+    const banner = document.getElementById('traceBanner');
+    const info = TRACE_INFO[currentTrace];
+
+    banner.className = 'trace-banner ' + info.cls;
+    banner.textContent = info.en;
+    if (lang === 'zh') banner.textContent = info.zh;
+
+    const nodes = stage.querySelectorAll('.svg-node');
+    const flows = stage.querySelectorAll('.svg-flow');
+
+    const traceNodesMap = {
+      green: ['sources', 'core_tables', 'auto_query', 'dq_control', 'data_service', 'nfra', 'pboc', 'regional'],
+      red:   ['dq_control', 'manual_amend', 'amend_tables', 'core_tables'],
+      blue:  ['pboc', 'auto_rounding', 'auto_query']
+    };
+
+    if (currentTrace === 'all') {
+      stage.classList.remove('dim-mode');
+      nodes.forEach(el => el.classList.remove('in-trace'));
+      flows.forEach(el => el.classList.remove('in-trace', 'animated-flow'));
+    } else {
+      stage.classList.add('dim-mode');
+      const allowed = traceNodesMap[currentTrace] || [];
+      nodes.forEach(el => {
+        el.classList.toggle('in-trace', allowed.includes(el.dataset.node));
+      });
+      flows.forEach(el => {
+        const match = el.dataset.flow === currentTrace;
+        el.classList.toggle('in-trace', match);
+        el.classList.toggle('animated-flow', match);
+      });
+    }
+  }
+
+  function renderModelDetail() {
+    const lang = getLang();
+    const m = MODEL_DATA[currentTable];
+    const sampleTitle = lang === 'zh' ? '模拟脱敏数据样例（Anonymised Sample）' : 'Anonymised Sample Records (Synthetic)';
+    const ths = m.cols.map(c => {
+      const badge = c.tag === 'PK' ? '<span class="pk-tag">PK</span>' : c.tag === 'FK' ? '<span class="fk-tag">FK</span>' : '';
+      return `<th>${c.k}${badge}</th>`;
+    }).join('');
+    const trs = m.rows.map(r => `<tr>${r.map(v => `<td>${v}</td>`).join('')}</tr>`).join('');
+
+    document.getElementById('modelDetail').innerHTML = `
+      <div class="md-header">
+        <div class="md-title">${m.name}</div>
+        <span class="md-pill ${m.layer}">${m.badge[lang]}</span>
+      </div>
+      <p class="md-desc">${m.desc[lang]}</p>
+      <div class="md-why">${m.why[lang]}</div>
+      <div class="code-snippet-label" style="margin-top:0; margin-bottom:8px;">${sampleTitle}</div>
+      <div class="sample-table-wrap">
+        <table class="sample-table">
+          <thead><tr>${ths}</tr></thead>
+          <tbody>${trs}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function applyStress() {
+    const lang = getLang();
+    const s = STRESS_DATA[currentStress];
+    const callout = document.getElementById('stressCallout');
+
+    if (currentStress === 'base') {
+      callout.classList.remove('visible');
+    } else {
+      callout.textContent = s.text[lang];
+      callout.classList.add('visible');
+    }
+
+    document.querySelectorAll('#tablePicker .tbl-btn').forEach(btn => {
+      const id = btn.dataset.table;
+      btn.classList.toggle('highlight-impact', s.impact.includes(id));
+      btn.classList.toggle('highlight-safe', s.safe.includes(id));
+    });
+  }
+
+  function toggleStep(el) {
+    const isOpen = el.classList.contains('open');
+    document.querySelectorAll('#fiveSteps .step').forEach(s => {
+      s.classList.remove('open');
+      s.setAttribute('aria-expanded', 'false');
+    });
+    if (!isOpen) {
+      el.classList.add('open');
+      el.setAttribute('aria-expanded', 'true');
+    }
+  }
+
+  function updateLangButton() {
+    const btn = document.getElementById('langToggle');
+    const lang = getLang();
+    btn.textContent = lang === 'zh' ? 'EN' : '中文';
+    btn.setAttribute('aria-label', lang === 'zh' ? 'Switch to English' : '切换到中文');
+  }
+  function renderAllDynamic() {
+    updateLangButton();
+    renderBA();
+    renderInspector();
+    applyTrace();
+    renderModelDetail();
+    applyStress();
+  }
+
+  // ==================== EVENT LISTENERS ====================
+  document.addEventListener('DOMContentLoaded', function () {
+
+    // Language toggle (synced with jonathanzhuxh.github.io via 'jz-lang')
+    document.getElementById('langToggle').addEventListener('click', function () {
+      const next = getLang() === 'zh' ? 'en' : 'zh';
+      document.documentElement.setAttribute('data-lang', next);
+      document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
+      try { localStorage.setItem('jz-lang', next); } catch (_) {}
+      renderAllDynamic();
+    });
+
+    // Keyboard & ARIA support for step accordions
+    document.querySelectorAll('#fiveSteps .step').forEach(step => {
+      step.setAttribute('role', 'button');
+      step.setAttribute('tabindex', '0');
+      step.setAttribute('aria-expanded', step.classList.contains('open') ? 'true' : 'false');
+      step.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          toggleStep(step);
+        }
+      });
+    });
+
+    // Before/After scenario tabs
+    document.querySelectorAll('#baTabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#baTabs .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentScenario = btn.dataset.scenario;
+        renderBA();
+      });
+    });
+
+    // Trace mode buttons
+    document.querySelectorAll('#traceBtns .trace-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#traceBtns .trace-btn').forEach(b => {
+          b.classList.remove('active-all', 'active-green', 'active-red', 'active-blue');
+        });
+        currentTrace = btn.dataset.trace;
+        btn.classList.add('active-' + currentTrace);
+        if (currentTrace === 'red') currentNode = 'manual_amend';
+        else if (currentTrace === 'blue') currentNode = 'auto_rounding';
+        else if (currentTrace === 'green') currentNode = 'dq_control';
+        document.querySelectorAll('.svg-node').forEach(n => n.classList.toggle('selected', n.dataset.node === currentNode));
+        applyTrace();
+        renderInspector();
+      });
+    });
+
+    // Clickable & keyboard-accessible SVG nodes
+    document.querySelectorAll('.svg-node').forEach(node => {
+      const selectNode = () => {
+        currentNode = node.dataset.node;
+        document.querySelectorAll('.svg-node').forEach(n => n.classList.remove('selected'));
+        node.classList.add('selected');
+        renderInspector();
+      };
+      node.setAttribute('role', 'button');
+      node.setAttribute('tabindex', '0');
+      node.addEventListener('click', selectNode);
+      node.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selectNode();
+        }
+      });
+    });
+
+    // 3+6 Table Picker
+    document.querySelectorAll('#tablePicker .tbl-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tablePicker .tbl-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTable = btn.dataset.table;
+        renderModelDetail();
+      });
+    });
+
+    // Stress Test Buttons
+    document.querySelectorAll('#stressBtns .stress-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#stressBtns .stress-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentStress = btn.dataset.stress;
+        const focus = STRESS_DATA[currentStress].focus;
+        if (focus) {
+          currentTable = focus;
+          document.querySelectorAll('#tablePicker .tbl-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.table === focus);
+          });
+          renderModelDetail();
+        }
+        applyStress();
+      });
+    });
+
+    // Beyond Go-Live Insight Tabs
+    document.querySelectorAll('#insightTabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.pane;
+        document.querySelectorAll('#insightTabs .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('#insightShell .insight-pane').forEach(p => {
+          p.classList.toggle('active', p.dataset.pane === target);
+        });
+      });
+    });
+
+    renderAllDynamic();
+  });
+</script>
+</body>
+</html>

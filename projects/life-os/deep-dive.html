@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal Data Infrastructure — Architecture &amp; Governance | Jonathan Zhu</title>
+  <meta name="description" content="Architecture &amp; governance deep-dive: how domain isolation, data contracts, and meta-standards power 7+ zero-SaaS personal and family apps." />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Personal Data Infrastructure — Architecture &amp; Governance | Jonathan Zhu" />
+  <meta property="og:description" content="Systemic thinking, data standards, and human-AI governance across a zero-backend personal data platform." />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="canonical" href="https://jonathanzhuxh.github.io/projects/life-os/deep-dive.html" />
+  <meta property="og:url" content="https://jonathanzhuxh.github.io/projects/life-os/deep-dive.html" />
+  <meta property="og:image" content="https://jonathanzhuxh.github.io/assets/avatar.jpg" />
+  <link rel="icon" type="image/svg+xml" href="https://jonathanzhuxh.github.io/assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet" />
+  <script src="/assets/case-study.js?v=1"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:            #f8fafc;
+      --surface:       #ffffff;
+      --surface-muted: #f1f5f9;
+      --border:        #e2e8f0;
+      --border-strong: #cbd5e1;
+      --muted:         #64748b;
+      --body:          #334155;
+      --heading:       #0f172a;
+      --accent:        #2563eb;
+      --accent-hover:  #1d4ed8;
+      --accent-soft:   #eff6ff;
+      --accent2:       #0f766e;
+      --accent2-soft:  #f0fdfa;
+      --green:         #059669;
+      --green-soft:    #ecfdf5;
+      --amber:         #b45309;
+      --amber-soft:    #fffbeb;
+      --rose:          #e11d48;
+      --rose-soft:     #fff1f2;
+      --shadow-sm:     0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+      --shadow-md:     0 4px 16px rgba(15, 23, 42, 0.06), 0 1px 4px rgba(15, 23, 42, 0.04);
+      --shadow-hover:  0 10px 26px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --font-display:  'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-sans:     'Inter', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono:     'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --header-bg:     rgba(248, 250, 252, 0.92);
+    }
+
+    html { scroll-behavior: smooth; }
+    html[data-lang="en"] .i18n-zh { display: none !important; }
+    html[data-lang="zh"] .i18n-en { display: none !important; }
+
+    body {
+      background: var(--bg); color: var(--body); font-family: var(--font-sans);
+      font-weight: 400; line-height: 1.78; overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .glow-top {
+      position: fixed; top: -220px; left: 20%; width: 760px; height: 760px;
+      background: radial-gradient(ellipse, rgba(37, 99, 235, 0.045) 0%, transparent 65%);
+      pointer-events: none; z-index: 0;
+    }
+    .glow-right {
+      position: fixed; bottom: 0; right: -12%; width: 560px; height: 560px;
+      background: radial-gradient(ellipse, rgba(15, 118, 110, 0.035) 0%, transparent 65%);
+      pointer-events: none; z-index: 0;
+    }
+
+    .site-header {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--header-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .top-nav {
+      padding: 14px 36px; display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+    }
+    .nav-back {
+      display: inline-flex; align-items: center; gap: 8px; text-decoration: none;
+      color: var(--muted); font-size: 13px; font-weight: 500; transition: color 0.2s;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .nav-back:hover { color: var(--accent); }
+    .nav-back svg { width: 14px; height: 14px; }
+
+    .nav-links { display: flex; align-items: center; gap: 6px; }
+    .nav-link {
+      text-decoration: none; color: var(--muted); font-size: 12.5px; font-weight: 500;
+      padding: 6px 11px; border-radius: 7px; transition: color 0.2s, background 0.2s;
+    }
+    .nav-link:hover { color: var(--heading); background: var(--surface-muted); }
+
+    .mobile-subnav { display: none; }
+    @media (max-width: 820px) {
+      .top-nav { padding: 12px 16px; gap: 8px; flex-wrap: nowrap; }
+      .nav-links { display: none; }
+      .nav-back, .lang-toggle { min-height: 44px; display: inline-flex; align-items: center; }
+      .mobile-subnav {
+        display: flex; flex-wrap: nowrap; align-items: center; gap: 8px;
+        padding: 8px 16px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+        scrollbar-width: none; background: var(--header-bg); border-bottom: 1px solid var(--border);
+      }
+      .mobile-subnav::-webkit-scrollbar { display: none; }
+      .subnav-pill {
+        flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+        min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px;
+        background: var(--surface); color: var(--body); text-decoration: none;
+        font-size: 13.5px; font-weight: 500; line-height: 1.3; white-space: nowrap;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+      .subnav-pill:hover { color: var(--heading); background: var(--surface-muted); }
+      .subnav-pill.active, .subnav-pill.active:hover {
+        background: var(--accent); border-color: var(--accent); color: #ffffff; font-weight: 600;
+      }
+    }
+
+    .nav-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .lang-toggle {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 14px; color: var(--body); font-family: var(--font-sans); font-size: 12px;
+      font-weight: 600; cursor: pointer; box-shadow: var(--shadow-sm);
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+    }
+    .lang-toggle:hover { color: var(--accent); border-color: var(--accent); }
+
+    .page { position: relative; z-index: 1; max-width: 1060px; margin: 0 auto; padding: 0 32px 100px; }
+    @media (max-width: 640px) { .page { padding: 0 18px 80px; } }
+
+    .hero { padding-top: 52px; padding-bottom: 56px; border-bottom: 1px solid var(--border); }
+    @media (max-width: 820px) { .hero { padding-top: 36px; } }
+    .hero-eyebrow {
+      font-size: 11.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--accent); margin-bottom: 16px; display: flex; align-items: center; gap: 12px;
+    }
+    .hero-eyebrow::after {
+      content: ''; width: 64px; height: 1px;
+      background: linear-gradient(to right, rgba(37, 99, 235, 0.45), transparent);
+    }
+    .hero-title {
+      font-family: var(--font-display); font-size: clamp(2.15rem, 5vw, 3.35rem);
+      font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; color: var(--heading);
+      margin-bottom: 18px; max-width: 860px;
+    }
+    .hero-title em { font-style: normal; color: var(--accent); }
+    .hero-lead { font-size: 17px; line-height: 1.75; color: var(--body); max-width: 740px; margin-bottom: 28px; }
+    .hero-lead strong { color: var(--heading); font-weight: 600; }
+
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 26px; }
+    .hero-btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px;
+      border-radius: 10px; font-size: 13.5px; font-weight: 600; text-decoration: none; transition: all 0.2s;
+    }
+    .hero-btn.ghost { background: var(--surface); color: var(--heading); border: 1px solid var(--border-strong); }
+    .hero-btn.ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .hero-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+    @media (max-width: 760px) { .hero-kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px 20px; box-shadow: var(--shadow-sm);
+    }
+    .kpi-val {
+      font-family: var(--font-display); font-size: 1.85rem; font-weight: 800;
+      color: var(--heading); line-height: 1.05; letter-spacing: -0.025em; margin-bottom: 5px;
+    }
+    .kpi-val span { color: var(--accent); font-size: 1.15rem; font-weight: 700; }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.35; }
+
+    .meta-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px 20px; box-shadow: var(--shadow-sm);
+    }
+    @media (max-width: 820px) { .meta-strip { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .meta-strip { grid-template-columns: 1fr; } }
+    .meta-item-label {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 3px;
+    }
+    .meta-item-val { font-size: 13px; font-weight: 600; color: var(--heading); line-height: 1.45; }
+
+    section { padding: 64px 0; border-bottom: 1px solid var(--border); scroll-margin-top: 76px; }
+    @media (max-width: 820px) { section { scroll-margin-top: 136px; } }
+    section:last-of-type { border-bottom: none; }
+
+    .section-tag {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--accent2); margin-bottom: 12px; display: flex; align-items: center; gap: 10px;
+    }
+    .section-tag .num { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+    .section-title {
+      font-family: var(--font-display); font-size: clamp(1.55rem, 3.2vw, 2.15rem);
+      font-weight: 700; color: var(--heading); line-height: 1.2; letter-spacing: -0.025em; margin-bottom: 14px;
+    }
+    .section-title em { font-style: normal; color: var(--accent); }
+    .section-intro { font-size: 15.5px; color: var(--body); max-width: 740px; margin-bottom: 28px; }
+    p { margin-bottom: 14px; font-size: 15px; }
+    p:last-child { margin-bottom: 0; }
+    strong { color: var(--heading); font-weight: 600; }
+
+    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+    .tab-btn {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 9px;
+      padding: 9px 16px; font-family: var(--font-sans); font-size: 13px; font-weight: 600;
+      color: var(--muted); cursor: pointer; transition: all 0.2s;
+    }
+    .tab-btn:hover { border-color: var(--border-strong); color: var(--heading); }
+    .tab-btn.active { background: var(--heading); border-color: var(--heading); color: #ffffff; box-shadow: var(--shadow-sm); }
+
+    .ba-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 760px) { .ba-grid { grid-template-columns: 1fr; } }
+    .ba-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 24px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 16px;
+    }
+    .ba-card.before { border-top: 3px solid var(--rose); }
+    .ba-card.after  { border-top: 3px solid var(--green); }
+    .ba-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .ba-pill {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 4px 10px; border-radius: 6px;
+    }
+    .ba-card.before .ba-pill { background: var(--rose-soft); color: #be123c; }
+    .ba-card.after  .ba-pill { background: var(--green-soft); color: #065f46; }
+    .ba-time { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--muted); }
+    .ba-steps { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .ba-steps li {
+      display: flex; align-items: flex-start; gap: 10px; font-size: 13.75px; line-height: 1.55;
+      color: var(--body); background: var(--bg); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    .ba-step-idx {
+      flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700; margin-top: 1px;
+    }
+    .ba-card.before .ba-step-idx { background: #ffe4e6; color: #be123c; }
+    .ba-card.after  .ba-step-idx { background: #d1fae5; color: #065f46; }
+    .ba-verdict { margin-top: auto; padding-top: 12px; border-top: 1px dashed var(--border); font-size: 13px; font-weight: 600; }
+    .ba-card.before .ba-verdict { color: #be123c; }
+    .ba-card.after  .ba-verdict { color: #047857; }
+
+    /* ── Interactive Topology ── */
+    .trace-toolbar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
+    }
+    .trace-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .trace-btn {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 14px; font-family: var(--font-sans); font-size: 12.5px; font-weight: 600;
+      color: var(--body); cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: all 0.2s;
+    }
+    .trace-btn:hover { border-color: var(--border-strong); background: var(--surface-muted); }
+    .trace-btn .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .trace-btn.active-all    { background: var(--heading); color: #fff; border-color: var(--heading); }
+    .trace-btn.active-teal   { background: var(--accent2-soft); color: #0f766e; border-color: #14b8a6; }
+    .trace-btn.active-amber  { background: var(--amber-soft); color: #92400e; border-color: #f59e0b; }
+    .trace-btn.active-blue   { background: var(--accent-soft); color: #1e40af; border-color: #3b82f6; }
+    .trace-hint { font-size: 12px; color: var(--muted); }
+
+    .arch-workspace { display: grid; grid-template-columns: 1.38fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .arch-workspace { grid-template-columns: 1fr; } }
+    .svg-stage {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; box-shadow: var(--shadow-sm); overflow-x: auto;
+    }
+    .svg-stage svg { width: 100%; height: auto; display: block; min-width: 540px; }
+
+    .svg-node { cursor: pointer; transition: opacity 0.25s, filter 0.2s; }
+    .svg-node:hover rect.node-box { filter: brightness(0.97); stroke-width: 2; }
+    .svg-node.selected rect.node-box {
+      stroke: #0f172a !important; stroke-width: 2.4 !important;
+      filter: drop-shadow(0 3px 8px rgba(15, 23, 42, 0.14));
+    }
+    .svg-flow { transition: opacity 0.25s, stroke-width 0.25s; }
+    .svg-stage.dim-mode .svg-node:not(.in-trace),
+    .svg-stage.dim-mode .svg-flow:not(.in-trace) { opacity: 0.22; }
+    .svg-flow.animated-flow { stroke-dasharray: 8 5; animation: flowDash 1s linear infinite; stroke-width: 2.8 !important; }
+    @keyframes flowDash { to { stroke-dashoffset: -26; } }
+
+    .trace-banner {
+      margin-top: 12px; padding: 11px 14px; border-radius: 9px; font-size: 12.75px; line-height: 1.55;
+      background: var(--surface-muted); color: var(--body); border: 1px solid var(--border);
+    }
+    .trace-banner.mode-teal  { background: var(--accent2-soft); border-color: #99f6e4; color: #0f766e; }
+    .trace-banner.mode-amber { background: var(--amber-soft); border-color: #fde68a; color: #92400e; }
+    .trace-banner.mode-blue  { background: var(--accent-soft); border-color: #bfdbfe; color: #1e40af; }
+
+    .inspector {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 22px; box-shadow: var(--shadow-md); position: sticky; top: 84px;
+    }
+    .inspector-kicker { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .inspector-tag {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      padding: 3px 9px; border-radius: 5px; background: var(--accent-soft); color: var(--accent);
+    }
+    .inspector-title {
+      font-family: var(--font-display); font-size: 1.25rem; font-weight: 700;
+      color: var(--heading); margin-bottom: 14px; line-height: 1.25;
+    }
+    .layer-card {
+      border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; border: 1px solid var(--border);
+    }
+    .layer-card.plain { background: #f8fafc; border-left: 3px solid var(--accent); }
+    .layer-card.deep  { background: #ffffff; border-left: 3px solid var(--accent2); }
+    .layer-card-label {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .layer-card.plain .layer-card-label { color: var(--accent); }
+    .layer-card.deep  .layer-card-label { color: var(--accent2); }
+    .layer-card p { font-size: 13.5px; line-height: 1.65; color: var(--body); margin-bottom: 0; }
+    .code-snippet-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--muted); margin-top: 12px; margin-bottom: 5px;
+    }
+    .code-snippet {
+      background: #0f172a; color: #e2e8f0; border-radius: 9px; padding: 12px 14px;
+      font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6; overflow-x: auto; white-space: pre;
+    }
+
+    /* ── Governance & Data Contracts Explorer ── */
+    .model-layout { display: grid; grid-template-columns: 310px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 860px) { .model-layout { grid-template-columns: 1fr; } }
+    .table-picker { display: flex; flex-direction: column; gap: 14px; }
+    .picker-group {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; box-shadow: var(--shadow-sm);
+    }
+    .picker-group-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .picker-group-title { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+    .picker-group.core  .picker-group-title { color: #065f46; }
+    .picker-group.gov   .picker-group-title { color: #1e40af; }
+    .picker-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+    .picker-group.core .picker-badge { background: var(--green-soft); color: #047857; }
+    .picker-group.gov  .picker-badge { background: var(--accent-soft); color: #1d4ed8; }
+
+    .tbl-btn {
+      width: 100%; text-align: left; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 12px; margin-bottom: 7px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      transition: all 0.18s; font-family: var(--font-sans);
+    }
+    .tbl-btn:last-child { margin-bottom: 0; }
+    .tbl-btn:hover { border-color: var(--border-strong); background: #fff; }
+    .tbl-btn.active { background: var(--heading); border-color: var(--heading); color: #fff; }
+    .tbl-name { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; }
+    .tbl-sub { font-size: 11px; opacity: 0.78; }
+
+    .model-detail {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 24px; box-shadow: var(--shadow-sm);
+    }
+    .md-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .md-title { font-family: var(--font-mono); font-size: 1.2rem; font-weight: 700; color: var(--heading); }
+    .md-pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; }
+    .md-pill.core { background: var(--green-soft); color: #065f46; }
+    .md-pill.gov  { background: var(--accent-soft); color: #1e40af; }
+    .md-desc { font-size: 14.25px; color: var(--body); margin-bottom: 16px; line-height: 1.7; }
+    .md-why { background: var(--surface-muted); border-radius: 9px; padding: 12px 14px; font-size: 13.25px; color: var(--body); margin-bottom: 18px; }
+
+    /* ── Lineage & Decisions ── */
+    .decisions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    @media (max-width: 680px) { .decisions { grid-template-columns: 1fr; } }
+    .decision {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: var(--shadow-sm); padding: 20px 22px; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+    }
+    .decision:hover { border-color: var(--border-strong); transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+    .decision-q { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent2); margin-bottom: 6px; }
+    .decision-choice { font-family: var(--font-display); font-weight: 700; color: var(--heading); font-size: 15.5px; margin-bottom: 8px; }
+    .decision-why { font-size: 13.75px; color: var(--body); line-height: 1.65; }
+
+    .pull-quote {
+      border-left: 3px solid var(--accent); background: var(--surface); padding: 16px 22px;
+      margin: 26px 0 0; border-radius: 0 10px 10px 0; box-shadow: var(--shadow-sm);
+      font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; line-height: 1.55; color: var(--heading);
+    }
+
+    .cta-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: 40px; }
+    @media (max-width: 760px) { .cta-grid { grid-template-columns: 1fr; } }
+    .cta-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      box-shadow: var(--shadow-sm); padding: 26px 28px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+    }
+    .cta-title { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; color: var(--heading); margin-bottom: 6px; }
+    .cta-desc { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+    .cta-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .cta-btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
+      background: var(--accent); border: 1px solid var(--accent); border-radius: 8px;
+      color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 600; transition: all 0.2s;
+    }
+    .cta-btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .cta-btn.secondary { background: var(--surface); color: var(--heading); border-color: var(--border-strong); }
+    .cta-btn.secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    footer { text-align: center; padding: 40px 0 24px; font-size: 12.5px; color: var(--muted); }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--accent); }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Phase C: Tablet 44px nav targets */
+    .nav-back, .nav-links a, .lang-toggle { min-height: 44px; display: inline-flex; align-items: center; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="glow-top"></div>
+<div class="glow-right"></div>
+
+<header class="site-header">
+  <nav class="top-nav" aria-label="Primary">
+    <a href="https://jonathanzhuxh.github.io/" class="nav-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5M12 5l-7 7 7 7"/>
+      </svg>
+      Jonathan Zhu
+    </a>
+
+    <div class="nav-links">
+      <a href="./" class="nav-link"><span class="i18n-en">← The Story</span><span class="i18n-zh">← 返回故事页</span></a>
+      <a href="#problem-map" class="nav-link"><span class="i18n-en">Why Build</span><span class="i18n-zh">真实痛点</span></a>
+      <a href="#topology" class="nav-link"><span class="i18n-en">Topology</span><span class="i18n-zh">全局拓扑</span></a>
+      <a href="#contracts" class="nav-link"><span class="i18n-en">Contracts</span><span class="i18n-zh">数据与规范</span></a>
+      <a href="#lineage" class="nav-link"><span class="i18n-en">Lineage &amp; AI</span><span class="i18n-zh">一脉相承</span></a>
+    </div>
+
+    <div class="nav-right">
+      <button id="langToggle" class="lang-toggle" aria-label="Switch language">中文</button>
+    </div>
+  </nav>
+
+  <nav class="mobile-subnav" id="mobileSubnav" aria-label="Section navigation">
+    <a href="./" class="subnav-pill"><span class="i18n-en">← Story</span><span class="i18n-zh">← 故事页</span></a>
+    <a href="#problem-map" class="subnav-pill"><span class="i18n-en">Why Build</span><span class="i18n-zh">真实痛点</span></a>
+    <a href="#topology" class="subnav-pill"><span class="i18n-en">Topology</span><span class="i18n-zh">全局拓扑</span></a>
+    <a href="#contracts" class="subnav-pill"><span class="i18n-en">Contracts</span><span class="i18n-zh">数据与规范</span></a>
+    <a href="#lineage" class="subnav-pill"><span class="i18n-en">Lineage &amp; AI</span><span class="i18n-zh">一脉相承</span></a>
+  </nav>
+</header>
+
+<main class="page">
+
+  <header class="hero">
+    <div class="hero-eyebrow">
+      <span class="i18n-en">Architecture &amp; Governance Deep-Dive · Project LifeOS</span>
+      <span class="i18n-zh">全局架构与治理规范深挖 · 项目 LifeOS</span>
+    </div>
+
+    <h1 class="hero-title">
+      <span class="i18n-en"><em>Personal Data Infrastructure</em>: Architecture, Isolation &amp; Standards</span>
+      <span class="i18n-zh"><em>人生基础设施</em>：框架隔离、数据规范与 AI 时代治理架构</span>
+    </h1>
+
+    <p class="hero-lead">
+      <span class="i18n-en">
+        How one domain architect — not a career software engineer — designed a <strong>4-layer, zero-backend personal &amp; family operating system</strong> by establishing strict data contracts, physical domain isolation, and reusable engineering standards before letting AI accelerate implementation.
+      </span>
+      <span class="i18n-zh">
+        一名非科班出身的数据与转型架构师，如何通过先立<strong>数据契约、双域物理隔离与跨仓库工程规范</strong>，再用 AI 作为执行团队，在零服务器、零商业软件预算的前提下，搭建起一套覆盖 7+ 真实生活应用的生产级系统。
+      </span>
+    </p>
+
+    <div class="hero-actions">
+      <a href="./" class="hero-btn ghost">
+        <span class="i18n-en">← Read the 2-Min Story First</span>
+        <span class="i18n-zh">← 先看故事页总览</span>
+      </a>
+    </div>
+
+    <div class="hero-kpis">
+      <div class="kpi-card">
+        <div class="kpi-val">7<span>+</span></div>
+        <div class="kpi-label"><span class="i18n-en">Live personal &amp; family PWAs</span><span class="i18n-zh">日常真实运行的生产级应用</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">2</div>
+        <div class="kpi-label"><span class="i18n-en">Hard-isolated security domains</span><span class="i18n-zh">物理与权限隔离的独立域</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">0</div>
+        <div class="kpi-label"><span class="i18n-en">Backend servers or SaaS lock-in</span><span class="i18n-zh">云端服务器或商业 SaaS 锁定</span></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">1</div>
+        <div class="kpi-label"><span class="i18n-en">Unified standards &amp; AI contract hub</span><span class="i18n-zh">跨仓库工程与 AI 规范中心</span></div>
+      </div>
+    </div>
+
+    <div class="meta-strip">
+      <div>
+        <div class="meta-item-label"><span class="i18n-en">My Role</span><span class="i18n-zh">我的角色</span></div>
+        <div class="meta-item-val"><span class="i18n-en">System Architect, Data Modeller &amp; Product Owner</span><span class="i18n-zh">系统架构师、数据建模与产品负责人</span></div>
+      </div>
+      <div>
+        <div class="meta-item-label"><span class="i18n-en">Governance Core</span><span class="i18n-zh">治理底座</span></div>
+        <div class="meta-item-val">工程规范库 · AI 上下文库</div>
+      </div>
+      <div>
+        <div class="meta-item-label"><span class="i18n-en">Data Foundations</span><span class="i18n-zh">数据事实源</span></div>
+        <div class="meta-item-val">家庭数据仓 · 个人冷备份库</div>
+      </div>
+      <div>
+        <div class="meta-item-label"><span class="i18n-en">Methodology Lineage</span><span class="i18n-zh">方法论渊源</span></div>
+        <div class="meta-item-val"><span class="i18n-en">Direct evolution of OD/EL (2021) &amp; CRRA (2023)</span><span class="i18n-zh">与 OD/EL (2021) 及 CRRA (2023) 一脉相承</span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 01. PROBLEM MAP ==================== -->
+  <section id="problem-map">
+    <div class="section-tag"><span class="num">01</span> <span class="i18n-en">Real-World Constraints</span><span class="i18n-zh">真实需求 · 为什么不能凑合用现成工具</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">Three everyday problems that broke <em>commercial SaaS</em></span>
+      <span class="i18n-zh">三个把商业 SaaS 彻底逼出局的<em>真实生活痛点</em></span>
+    </h2>
+
+    <div class="tab-bar" id="baTabs">
+      <button class="tab-btn active" data-scenario="finance">
+        <span class="i18n-en">Scenario A: Cross-Border Family Ops</span>
+        <span class="i18n-zh">场景 A：跨国多币种与双人协同</span>
+      </button>
+      <button class="tab-btn" data-scenario="orbit">
+        <span class="i18n-en">Scenario B: Child Growth &amp; Household</span>
+        <span class="i18n-zh">场景 B：双城育儿与家庭库存</span>
+      </button>
+      <button class="tab-btn" data-scenario="career">
+        <span class="i18n-en">Scenario C: Career &amp; Knowledge Base</span>
+        <span class="i18n-zh">场景 C：职业经历库与信息降噪</span>
+      </button>
+    </div>
+
+    <div class="ba-grid" id="baContainer"></div>
+  </section>
+
+  <!-- ==================== 02. INTERACTIVE TOPOLOGY ==================== -->
+  <section id="topology">
+    <div class="section-tag"><span class="num">02</span> <span class="i18n-en">Interactive 4-Layer Topology</span><span class="i18n-zh">交互式全局拓扑 · 点击任意模块查看设计思路</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">Governance at the top, <em>isolated data</em> in the middle, light apps at the edge</span>
+      <span class="i18n-zh">顶层立规范、中层做隔离、末端跑轻量应用</span>
+    </h2>
+    <p class="section-intro">
+      <span class="i18n-en">
+        Filter the traces below to inspect how family operations, private encrypted data, and engineering governance stay cleanly separated. <strong>Click any block</strong> to read its architectural rationale.
+      </span>
+      <span class="i18n-zh">
+        点击下方路径按钮，查看家庭协同流、私人加密流和元规范治理流如何各行其道、互不越界。<strong>点击图中任意模块</strong>，右侧会展开其架构意图与底层规范。
+      </span>
+    </p>
+
+    <div class="trace-toolbar">
+      <div class="trace-btns" id="traceBtns">
+        <button class="trace-btn active-all" data-trace="all">
+          <span class="dot" style="background:#64748b"></span>
+          <span class="i18n-en">Full Ecosystem</span><span class="i18n-zh">全景视图</span>
+        </button>
+        <button class="trace-btn" data-trace="amber">
+          <span class="dot" style="background:#b45309"></span>
+          <span class="i18n-en">Family Domain Flow</span><span class="i18n-zh">家庭双人协同流</span>
+        </button>
+        <button class="trace-btn" data-trace="teal">
+          <span class="dot" style="background:#0f766e"></span>
+          <span class="i18n-en">Private Encrypted Flow</span><span class="i18n-zh">私人加密数据流</span>
+        </button>
+        <button class="trace-btn" data-trace="blue">
+          <span class="dot" style="background:#2563eb"></span>
+          <span class="i18n-en">Meta Governance Loop</span><span class="i18n-zh">规范与 AI 治理流</span>
+        </button>
+      </div>
+      <span class="trace-hint">
+        <span class="i18n-en">Tip: click any block in the diagram</span>
+        <span class="i18n-zh">提示：点击图中任意方框</span>
+      </span>
+    </div>
+
+    <div class="arch-workspace">
+      <div>
+        <div class="svg-stage" id="svgStage">
+          <svg viewBox="0 0 680 480" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans', 'Inter', 'Noto Sans SC', sans-serif">
+            <defs>
+              <marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+              </marker>
+              <marker id="m-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+              </marker>
+              <marker id="m-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+              </marker>
+            </defs>
+
+            <!-- Layer 1: Meta Governance -->
+            <rect x="8" y="8" width="664" height="106" rx="12" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.3"/>
+            <text x="22" y="27" font-size="10" font-weight="700" fill="#1e40af" letter-spacing="1">1. META GOVERNANCE LAYER (STANDARDS &amp; AI CONTRACT)</text>
+
+            <g class="svg-node selected" data-node="dev_standards">
+              <rect class="node-box" x="22" y="38" width="306" height="62" rx="9" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+              <text x="175" y="62" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a"><tspan class="i18n-en">Engineering Standards</tspan><tspan class="i18n-zh">工程规范库</tspan></text>
+              <text x="175" y="81" text-anchor="middle" font-size="9.5" fill="#475569">Design Tokens · Security Rules · PLATFORM_INDEX · Templates</text>
+            </g>
+
+            <g class="svg-node" data-node="ai_context">
+              <rect class="node-box" x="352" y="38" width="306" height="62" rx="9" fill="#ffffff" stroke="#3b82f6" stroke-width="1.5"/>
+              <text x="505" y="62" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a"><tspan class="i18n-en">AI Context</tspan><tspan class="i18n-zh">AI 上下文库</tspan></text>
+              <text x="505" y="81" text-anchor="middle" font-size="9.5" fill="#475569">Thinking Models · Working Style · Human-AI Guardrails</text>
+            </g>
+
+            <!-- Governance Arrows -->
+            <path class="svg-flow" data-flow="blue" d="M 175 100 L 175 134" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#m-blue)"/>
+            <path class="svg-flow" data-flow="blue" d="M 505 100 L 505 134" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#m-blue)"/>
+
+            <!-- Layer 2: Isolated Data Foundations -->
+            <rect x="8" y="136" width="324" height="128" rx="12" fill="#fffbeb" stroke="#fbbf24" stroke-width="1.3"/>
+            <text x="22" y="156" font-size="10" font-weight="700" fill="#b45309" letter-spacing="1">2A. FAMILY DATA FOUNDATION</text>
+
+            <g class="svg-node" data-node="family_data">
+              <rect class="node-box" x="22" y="168" width="296" height="82" rx="9" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>
+              <text x="170" y="192" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e"><tspan class="i18n-en">Family Data Repo (Private)</tspan><tspan class="i18n-zh">家庭数据仓 (Private)</tspan></text>
+              <text x="170" y="211" text-anchor="middle" font-size="9.5" fill="#b45309"><tspan class="i18n-en">Member-sharded JSONL logs</tspan><tspan class="i18n-zh">双成员分片 JSONL 日志</tspan></text>
+              <text x="170" y="229" text-anchor="middle" font-size="9.5" fill="#475569">→ CI builds validated family.sqlite</text>
+            </g>
+
+            <rect x="348" y="136" width="324" height="128" rx="12" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.3"/>
+            <text x="362" y="156" font-size="10" font-weight="700" fill="#0f766e" letter-spacing="1">2B. PERSONAL DATA FOUNDATION</text>
+
+            <g class="svg-node" data-node="obsidian_pipe">
+              <rect class="node-box" x="362" y="168" width="296" height="82" rx="9" fill="#ffffff" stroke="#14b8a6" stroke-width="1.5"/>
+              <text x="510" y="192" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e"><tspan class="i18n-en">Cold Backup → Knowledge Repo</tspan><tspan class="i18n-zh">个人冷备份库 → 知识发布仓</tspan></text>
+              <text x="510" y="211" text-anchor="middle" font-size="9.5" fill="#115e59">Plain-text Markdown Single Source of Truth</text>
+              <text x="510" y="229" text-anchor="middle" font-size="9.5" fill="#475569">→ One-way public-key encrypted publish</text>
+            </g>
+
+            <!-- Data -> Runtime Flows -->
+            <path class="svg-flow" data-flow="amber" d="M 170 250 L 170 286" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#m-amber)"/>
+            <path class="svg-flow" data-flow="teal" d="M 510 250 L 510 286" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#m-teal)"/>
+
+            <!-- Layer 3: Shared Runtime & Isolation -->
+            <rect x="8" y="288" width="664" height="74" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+            <text x="22" y="307" font-size="10" font-weight="700" fill="#475569" letter-spacing="1">3. SHARED STATIC RUNTIME (jonathanzhuxh.github.io)</text>
+
+            <g class="svg-node" data-node="family_runtime">
+              <rect class="node-box" x="22" y="315" width="296" height="36" rx="7" fill="#fffbeb" stroke="#fbbf24"/>
+              <text x="170" y="337" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">/family/ Runtime · Scoped Family PAT</text>
+            </g>
+
+            <g class="svg-node" data-node="private_runtime">
+              <rect class="node-box" x="362" y="315" width="296" height="36" rx="7" fill="#f0fdfa" stroke="#5eead4"/>
+              <text x="510" y="337" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">/private/ Runtime · Client-Side Vault</text>
+            </g>
+
+            <path class="svg-flow" data-flow="amber" d="M 170 351 L 170 384" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#m-amber)"/>
+            <path class="svg-flow" data-flow="teal" d="M 510 351 L 510 384" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#m-teal)"/>
+
+            <!-- Layer 4: Production Apps -->
+            <g class="svg-node" data-node="family_apps">
+              <rect class="node-box" x="8" y="386" width="324" height="84" rx="12" fill="#ffffff" stroke="#f59e0b" stroke-width="1.5"/>
+              <text x="170" y="410" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">Family Domain PWAs (Amber)</text>
+              <text x="170" y="431" text-anchor="middle" font-size="10" fill="#334155">Family Finance · Family Storage · Little Orbit</text>
+              <text x="170" y="451" text-anchor="middle" font-size="9" font-weight="600" fill="#b45309">Dual-user mobile operations · Offline-ready</text>
+            </g>
+
+            <g class="svg-node" data-node="private_apps">
+              <rect class="node-box" x="348" y="386" width="324" height="84" rx="12" fill="#ffffff" stroke="#14b8a6" stroke-width="1.5"/>
+              <text x="510" y="410" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">Private Domain PWAs (Teal)</text>
+              <text x="510" y="431" text-anchor="middle" font-size="10" fill="#334155">Career Studio · Private Memory · Newspaper · EPS</text>
+              <text x="510" y="451" text-anchor="middle" font-size="9" font-weight="600" fill="#0f766e">Career workbench · Briefings · Chronicle</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="trace-banner" id="traceBanner"></div>
+      </div>
+
+      <aside class="inspector" id="nodeInspector" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- ==================== 03. DATA & ENGINEERING CONTRACTS ==================== -->
+  <section id="contracts">
+    <div class="section-tag"><span class="num">03</span> <span class="i18n-en">Data &amp; Engineering Contracts</span><span class="i18n-zh">底层基建 · 数据规范与开发规范</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">Standards that keep <em>7+ apps</em> clean without an IT team</span>
+      <span class="i18n-zh">没有 IT 团队，靠什么让 <em>7+ 个应用</em>保持整洁不失控？</span>
+    </h2>
+    <p class="section-intro">
+      <span class="i18n-en">
+        Click any contract below to inspect the rules and data boundaries that govern this platform. These contracts — not the UI code — are the real engineering backbone.
+      </span>
+      <span class="i18n-zh">
+        点击左侧任意规范模块，查看支撑整个体系长期运转的底层契约。真正让这套系统不变成“一地鸡毛”的不是某段前端代码，而是这些提前定死的规矩。
+      </span>
+    </p>
+
+    <div class="model-layout">
+      <div class="table-picker" id="tablePicker">
+        <div class="picker-group core">
+          <div class="picker-group-head">
+            <span class="picker-group-title"><span class="i18n-en">Data Contracts</span><span class="i18n-zh">数据规范层</span></span>
+            <span class="picker-badge"><span class="i18n-en">Source of Truth</span><span class="i18n-zh">单一事实源</span></span>
+          </div>
+          <button class="tbl-btn active" data-table="sharding">
+            <span class="tbl-name">JSONL Sharding</span>
+            <span class="tbl-sub"><span class="i18n-en">Conflict-free writes</span><span class="i18n-zh">双人无冲突分片</span></span>
+          </button>
+          <button class="tbl-btn" data-table="sqlite_compile">
+            <span class="tbl-name">schema.sql + CI</span>
+            <span class="tbl-sub"><span class="i18n-en">Integrity gate</span><span class="i18n-zh">外键与完整性门禁</span></span>
+          </button>
+          <button class="tbl-btn" data-table="obsidian_ssot">
+            <span class="tbl-name">Obsidian SSOT</span>
+            <span class="tbl-sub"><span class="i18n-en">Verified facts</span><span class="i18n-zh">纯文本事实底座</span></span>
+          </button>
+        </div>
+
+        <div class="picker-group gov">
+          <div class="picker-group-head">
+            <span class="picker-group-title"><span class="i18n-en">Governance Standards</span><span class="i18n-zh">开发与安全规范</span></span>
+            <span class="picker-badge"><span class="i18n-en">Guardrails</span><span class="i18n-zh">AI 护栏</span></span>
+          </div>
+          <button class="tbl-btn" data-table="domain_isolation">
+            <span class="tbl-name">Domain Isolation</span>
+            <span class="tbl-sub"><span class="i18n-en">Least privilege</span><span class="i18n-zh">单库最小权限</span></span>
+          </button>
+          <button class="tbl-btn" data-table="design_tokens">
+            <span class="tbl-name">DESIGN.md</span>
+            <span class="tbl-sub"><span class="i18n-en">Unified UX</span><span class="i18n-zh">全站视觉与 PWA</span></span>
+          </button>
+          <button class="tbl-btn" data-table="ai_contract">
+            <span class="tbl-name">Human-AI Pact</span>
+            <span class="tbl-sub"><span class="i18n-en">Zero-bloat rules</span><span class="i18n-zh">人机协作边界</span></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="model-detail" id="modelDetail" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 04. LINEAGE & HUMAN-AI BOUNDARY ==================== -->
+  <section id="lineage">
+    <div class="section-tag"><span class="num">04</span> <span class="i18n-en">Lineage &amp; Architectural Philosophy</span><span class="i18n-zh">一脉相承 · 从银行架构到 AI 时代</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">Same principles, <em>different scale</em></span>
+      <span class="i18n-zh">换了战场，底层架构原则<em>一脉相承</em></span>
+    </h2>
+    <p class="section-intro">
+      <span class="i18n-en">
+        Whether governing 900+ regulatory reports in a global bank or running a cross-border household's daily operations, the four structural decisions remain identical.
+      </span>
+      <span class="i18n-zh">
+        无论是在国际大行治理 900+ 张监管报表，还是在新加坡操盘一个跨国小家的日常基础设施，底层真正起作用的永远是这四条原则。
+      </span>
+    </p>
+
+    <div class="decisions">
+      <div class="decision">
+        <div class="decision-q"><span class="i18n-en">Principle 01 · Single Source of Truth</span><span class="i18n-zh">原则 01 · 数出同源</span></div>
+        <div class="decision-choice"><span class="i18n-en">CRRA 3+6 Model → Family Data &amp; Obsidian</span><span class="i18n-zh">CRRA 3+6 模型 → 家庭数据仓与 Obsidian</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">In CRRA, separating stable business facts from volatile reports ended Finance vs. Operations discrepancies. In LifeOS, separating raw data repos from disposable web views ensures CV facts, finances, and child records never drift out of sync.</span>
+          <span class="i18n-zh">在 CRRA 里，把稳定业务事实与多变报表解耦，终结了跨部门对账大战；在 LifeOS 里，把底层数据仓和前端应用解耦，保证简历事实、家庭账本和成长档案永远不会多头打架。</span>
+        </div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-q"><span class="i18n-en">Principle 02 · Standards Before Automation</span><span class="i18n-zh">原则 02 · 先立规矩再提效</span></div>
+        <div class="decision-choice"><span class="i18n-en">OD/EL Daily Hygiene → JSONL &amp; Dev Standards</span><span class="i18n-zh">OD/EL 日常清洁 → 分片规范与工程标准</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">You never automate chaos. Defining clean schemas, minimal mobile entry friction, and repository templates upfront means data stays clean from the moment it is created — eliminating cleanup overhead later.</span>
+          <span class="i18n-zh">绝不把烂流程自动化。提前定好 Schema、极简的手机端录入规则和标准模板，让数据从产生的第一秒就是规范的，省去后续所有人工擦洗。</span>
+        </div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-q"><span class="i18n-en">Principle 03 · Containment &amp; Isolation</span><span class="i18n-zh">原则 03 · 边界与风险隔离</span></div>
+        <div class="decision-choice"><span class="i18n-en">Manual Amend Valve → Private / Family Split</span><span class="i18n-zh">CRRA 安全阀 → 私人 / 家庭双域隔离</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">Just as CRRA quarantined human overrides and legacy exceptions so they could never corrupt core data, LifeOS physically isolates Private and Family repositories, tokens, and browser caches.</span>
+          <span class="i18n-zh">就像 CRRA 把人工修正和历史特例关进隔离区、绝不污染核心表一样，LifeOS 在仓库、权限令牌和缓存层把私人域与家庭域彻底隔开。</span>
+        </div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-q"><span class="i18n-en">Principle 04 · Human-AI Role Boundary</span><span class="i18n-zh">原则 04 · 人机协作边界</span></div>
+        <div class="decision-choice"><span class="i18n-en">Architect &amp; Owner vs. AI Implementation</span><span class="i18n-zh">人定架构与规范，AI 负责高速实现</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">I don't pretend to be a low-level systems programmer. My value is defining the problem, designing the data boundaries, enforcing security standards, and verifying outcomes — while AI executes inside those guardrails.</span>
+          <span class="i18n-zh">我不假装自己是背诵底层语法的程序员。我的核心价值在于定义真问题、设计数据边界、守住安全规范并验收结果——AI 则在我划定的护栏内高效交付代码。</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pull-quote">
+      <span class="i18n-en">In the AI era, syntax is cheap. Knowing what to isolate, what to standardise, and how to make a system outlive its tools is the real moat.</span>
+      <span class="i18n-zh">在 AI 时代，写代码本身越来越便宜；真正稀缺的护城河，是知道“什么该隔离、什么该标准化、以及如何让系统活得比具体工具更久”。</span>
+    </div>
+
+    <div class="cta-grid">
+      <div class="cta-box">
+        <div>
+          <div class="cta-title">
+            <span class="i18n-en">Banking Case Studies</span>
+            <span class="i18n-zh">银行时期实战案例</span>
+          </div>
+          <div class="cta-desc">
+            <span class="i18n-en">Explore the two enterprise banking transformations where this exact architectural philosophy was forged.</span>
+            <span class="i18n-zh">查看这套系统性思维在国际大行实战中打磨成型的两个代表性项目。</span>
+          </div>
+        </div>
+        <div class="cta-actions">
+          <a href="https://jonathanzhuxh.github.io/projects/crra/" class="cta-btn">
+            <span class="i18n-en">CRRA Case Study →</span><span class="i18n-zh">CRRA 监管重构 →</span>
+          </a>
+          <a href="https://jonathanzhuxh.github.io/projects/odel/" class="cta-btn secondary">
+            <span class="i18n-en">OD/EL Case Study →</span><span class="i18n-zh">OD/EL 模型前传 →</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="cta-box">
+        <div>
+          <div class="cta-title">
+            <span class="i18n-en">Back to Story &amp; Homepage</span>
+            <span class="i18n-zh">返回故事页与主站</span>
+          </div>
+          <div class="cta-desc">
+            <span class="i18n-en">Return to the 5-act visual story of Personal Data Infrastructure or visit the main portfolio homepage.</span>
+            <span class="i18n-zh">返回《人生基础设施》5 幕故事总览页，或回到个人主页查看更多作品与专栏。</span>
+          </div>
+        </div>
+        <div class="cta-actions">
+          <a href="./" class="cta-btn secondary">
+            <span class="i18n-en">← Story Page</span><span class="i18n-zh">← 返回故事页</span>
+          </a>
+          <a href="https://jonathanzhuxh.github.io/" class="cta-btn secondary">
+            <span class="i18n-en">Homepage</span><span class="i18n-zh">个人主页</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <a href="https://jonathanzhuxh.github.io/">← Jonathan Zhu</a> &nbsp;·&nbsp; Singapore
+</footer>
+
+<script>
+  const BA_DATA = {
+    finance: {
+      before: {
+        pill: { en: 'Off-the-Shelf SaaS', zh: '现成商业软件' },
+        time: { en: 'Fragmented & Locked', zh: '数据割裂且被锁定' },
+        steps: {
+          en: [
+            'Most consumer finance apps assume one user, one currency, and simple cash/card accounts.',
+            '7 real account types (SGD/RMB cards, investments, annuities, equity) require ugly manual workarounds.',
+            'Exporting full transaction history is paywalled or stripped of structure.',
+            'Two partners logging expenses at the same time overwrite or duplicate records.'
+          ],
+          zh: [
+            '市面记账软件默认单人、单币种、简单现金卡类账户。',
+            '7 类真实资产（新币/人民币卡、投资、年金、股权激励）折算净资产只能靠手工拼表。',
+            '想完整导出自己的历史流水，要么收费要么格式残缺。',
+            '夫妻两人在外同时记账，极易产生冲突或重复录入。'
+          ]
+        },
+        verdict: { en: 'Result: The tool dictates how you live — and holds your history hostage.', zh: '结果：软件反过来绑架生活习惯，历史数据受制于人。' }
+      },
+      after: {
+        pill: { en: 'LifeOS · Family Finance', zh: 'LifeOS · Family Finance' },
+        time: { en: 'Conflict-Free & Owned', zh: '零冲突且数据自持' },
+        steps: {
+          en: [
+            'Designed around actual household accounts, multi-currency SGD valuation, and Member A / Member B / Joint views.',
+            'Each partner appends to their own monthly JSONL shard — concurrent mobile writes never collide.',
+            'CI automatically compiles shards into a single validated SQLite archive with foreign-key checks.',
+            'One-click export of standard .sqlite, CSV, or JSON snapshots anytime.'
+          ],
+          zh: [
+            '完全贴合真实家庭账户结构，支持 7 类多币种折算 SGD 净资产与两个家庭用户及共同视角。',
+            '两人各自写入按月隔离的 JSONL 分片，手机端并发记账永不撞车。',
+            '后台流水线自动编译为带外键校验的标准 SQLite 数据库，端侧直接查询。',
+            '随时一键导出标准 .sqlite、CSV 或完整 JSON 快照，零锁定。'
+          ]
+        },
+        verdict: { en: 'Result: Built once around real life, owned forever.', zh: '结果：贴合真实需求的极简体验 + 永久拥有底层数据。' }
+      }
+    },
+    orbit: {
+      before: {
+        pill: { en: 'Scattered Apps & Notes', zh: '分散的软件与聊天记录' },
+        time: { en: 'Lost in Silos', zh: '记录散落各处' },
+        steps: {
+          en: [
+            'Child vaccines, height/weight, medical visits, and dual-city schooling timelines sit in chats or vendor clouds.',
+            'Household restocking relies on memory — leading to duplicate buys or running out of essentials.',
+            'Sensitive family & child records sit on third-party servers with unclear retention policies.'
+          ],
+          zh: [
+            '孩子的疫苗、体格记录、就医档案和上海/新加坡双城升学节点散落在聊天记录和不同 App 里。',
+            '家里日用品消耗全靠脑子记，经常重复购买或临时断货。',
+            '涉及孩子和家庭的敏感记录，被迫托管在第三方商业服务器上。'
+          ]
+        },
+        verdict: { en: 'Result: High mental load and zero long-term continuity.', zh: '结果：日常心智负担重，档案缺乏长期连续性。' }
+      },
+      after: {
+        pill: { en: 'Little Orbit + Family Storage', zh: 'Little Orbit + 家庭库存' },
+        time: { en: 'Unified Family Hub', zh: '统一家庭协作底座' },
+        steps: {
+          en: [
+            'Both apps share the exact same /family/ runtime, authentication, and the Family Data Repo SQLite pipeline.',
+            'Little Orbit tracks growth, medicals, milestones, and schooling; Family Storage tracks pantry & restocks.',
+            'Mobile-first PWA with 44px+ touch targets — logs an update in seconds while standing in a store.',
+            'Strict PAT boundary ensures family apps can never touch personal repositories.'
+          ],
+          zh: [
+            '两个应用直接复用同一套 /family/ 运行时底座与家庭数据仓编译流水线。',
+            'Little Orbit 沉淀成长、医疗、里程碑与升学；Family Storage 管库存与补货。',
+            '移动端 PWA 极简交互，在超市货架前几秒钟完成盘点或补货记录。',
+            '权限令牌严格限定在家庭数据仓，绝不越界访问个人隐私库。'
+          ]
+        },
+        verdict: { en: 'Result: One shared architecture powers multiple daily family workflows.', zh: '结果：一套底座支撑多个家庭高频场景，稳固且省心。' }
+      }
+    },
+    career: {
+      before: {
+        pill: { en: 'Ad-Hoc Docs & Feeds', zh: '零散文档与算法信息流' },
+        time: { en: 'Repetitive & Noisy', zh: '重复劳动且噪音大' },
+        steps: {
+          en: [
+            'Every job application triggers manual copy-pasting across Word docs, risking inconsistent dates or metrics.',
+            'Generic AI chats forget your real constraints, methodology, and verified experience every new session.',
+            'Daily news feeds flood you with algorithmic noise instead of the 3–4 domains you actually care about.'
+          ],
+          zh: [
+            '每次针对不同岗位改简历都要复制粘贴多份文档，极易出现版本混乱。',
+            '通用 AI 对话每次都要重新喂背景，还容易胡编或遗漏你的真实方法论。',
+            '日常资讯软件被算法噪音淹没，真正关心的本地与行业动态反而漏掉。'
+          ]
+        },
+        verdict: { en: 'Result: Constant context-switching and unverified outputs.', zh: '结果：上下文反复丢失，产出质量不稳定。' }
+      },
+      after: {
+        pill: { en: 'Career Studio + Newspaper', zh: 'Career Studio + 私人早晚报' },
+        time: { en: 'Single Source of Truth', zh: '单一事实源驱动' },
+        steps: {
+          en: [
+            'Career Studio pulls from one verified Obsidian experience database — encrypted end-to-end on static hosting.',
+            'Matches any target JD against verified facts only, flagging gaps and tailoring bilingual interview prep.',
+            'Newspaper delivers twice-daily curated briefings strictly from chosen direct sources, archived privately.'
+          ],
+          zh: [
+            'Career Studio 只读取 Obsidian 中唯一一份经过核实的经历事实源，端到端加密发布。',
+            '贴入目标 JD 时强制基于已核实事实做匹配分析与差距提示，杜绝编造。',
+            'Newspaper 按固定关注域直连信源生成早晚报，加密存档，彻底告别算法噪音。'
+          ]
+        },
+        verdict: { en: 'Result: Verified, high-signal personal knowledge infrastructure.', zh: '结果：高信噪比、可验证的个人知识与求职基础设施。' }
+      }
+    }
+  };
+
+  const TRACE_INFO = {
+    all: {
+      cls: '',
+      en: 'Complete 4-Layer Ecosystem: Meta Governance (Blue) sets standards at the top; Family (Amber) and Private (Teal) data pipelines stay physically isolated all the way to the mobile PWAs.',
+      zh: '全景 4 层拓扑：最上层元规范（蓝色）统一管住标准与 AI 边界；中下层家庭域（琥珀色）与私人域（青色）从数据仓库、运行时到前端 PWA 全链路物理隔离。'
+    },
+    amber: {
+      cls: 'mode-amber',
+      en: 'Family Domain Flow (Amber): Two household members write to separate JSONL shards in the Family Data Repo → CI compiles & validates family.sqlite → /family/ runtime hydrates Family Finance, Storage & Little Orbit.',
+      zh: '家庭双人协同流（琥珀色）：两个家庭用户分别追加独立 JSONL 分片 → CI 自动编译校验 family.sqlite → /family/ 运行时支撑财务、库存与育儿三大 PWA。'
+    },
+    teal: {
+      cls: 'mode-teal',
+      en: 'Private Encrypted Flow (Teal): Obsidian Vault syncs via one-way public-key encryption → /private/ runtime decrypts strictly in browser memory for Career Studio, Private Memory, Newspaper & EPS.',
+      zh: '私人加密数据流（青色）：Obsidian 原件经单向公钥加密发布 → /private/ 运行时仅在浏览器内存解密，驱动 Career Studio、Private Memory、早晚报与 EPS。'
+    },
+    blue: {
+      cls: 'mode-blue',
+      en: 'Meta Governance Loop (Blue): Engineering Standards + AI Context repos enforce design tokens, security boundaries, repo skeletons, and human-AI rules across every repository.',
+      zh: '规范与 AI 治理流（蓝色）：工程规范库与 AI 上下文库向下统一输出视觉 Token、安全红线、模板与人机契约，确保 7+ 应用不熵增。'
+    }
+  };
+
+  const NODE_DATA = {
+    dev_standards: {
+      tag: { en: 'Governance · Engineering', zh: '治理层 · 工程标准' },
+      title: { en: 'Engineering Standards Repo', zh: '工程规范库（跨仓库工程标准中心）' },
+      plain: {
+        en: 'The "building code" for the entire ecosystem. Before building a new app, this repo defines how it must look, how it handles security, and what folder structure it uses — so 7+ apps feel like one unified system.',
+        zh: '整套基础设施的“建筑规范”。每建一个新应用前，视觉配色、安全红线、PWA 骨架和全平台仓库索引全部从这里继承，保证 7+ 个应用长得像同一个系统。'
+      },
+      deep: {
+        en: 'Houses DESIGN.md (Slate/Blue/Teal/Amber tokens), security & encryption specs (CSP, zero inline secrets, key wiping), PLATFORM_INDEX.md (repo & secret permission matrix), shared encrypt-envelope.mjs, and starter templates.',
+        zh: '集中维护 DESIGN.md 视觉规范、加密与安全标准、PLATFORM_INDEX.md 全平台权限矩阵、权威加密脚本与标准应用骨架模板。'
+      },
+      snippetLabel: { en: 'Standardisation Principle', zh: '演进原则' },
+      snippet: `RULE: Promote patterns to standards/ once proven in >= 2 apps.\nINDEX: Every repo, route, appId, and token scope mapped in PLATFORM_INDEX.md.`
+    },
+    ai_context: {
+      tag: { en: 'Governance · Human-AI Pact', zh: '治理层 · 人机契约' },
+      title: { en: 'AI Context Repo', zh: 'AI 上下文库（AI 协作契约与边界）' },
+      plain: {
+        en: 'The "onboarding manual" for AI assistants. Instead of repeating my preferences every time, this repo stores my thinking models, communication style, and strict "do-not-over-engineer" rules.',
+        zh: '给 AI 助手的“入职手册”。把我的思维模型、工程偏好、事实核验红线和“禁止过度设计”的约定沉淀下来，让 AI 每次动手都在正确边界内工作。'
+      },
+      deep: {
+        en: 'Separates personal collaboration context (identity, thinking-models, working-style) from business repos — preventing context pollution while enforcing audit-first, minimal-diff execution.',
+        zh: '将个人思考框架与业务代码仓库彻底隔离，避免上下文污染；明确规定先审计再改动、零虚构事实、与严格交付校验标准。'
+      },
+      snippetLabel: { en: 'Collaboration Guardrail', zh: '协作护栏' },
+      snippet: `HUMAN: Defines architecture, boundaries, data contracts, acceptance.\nAI:    Implements inside Engineering Standards guardrails (no bloat).`
+    },
+    family_data: {
+      tag: { en: 'Data · Family SSOT', zh: '数据层 · 家庭事实源' },
+      title: { en: 'Family Data Repo (Sharded Logs → SQLite)', zh: '家庭数据仓（无冲突分片 → SQLite）' },
+      plain: {
+        en: 'A private data warehouse for the household with zero cloud database cost. Both partners write to separate log files, and GitHub Actions compiles them into one clean, verified SQLite file.',
+        zh: '零服务器成本的家庭专属数仓。夫妻两人各写各的日志文件，互不冲突；后台自动校验外键与完整性后，编译成一份标准 SQLite 数据库。'
+      },
+      deep: {
+        en: 'Uses append-only JSONL sharded by member (Member A / B) and month. On push, build-db.yml runs build_sqlite.py against schema.sql with strict foreign-key and integrity checks to produce db/family.sqlite.',
+        zh: '采用按两个家庭用户与月份拆分的 Append-Only JSONL 日志，每次推送触发 Actions 执行 schema.sql 编译与完整性校验，生成统一归档库。'
+      },
+      snippetLabel: { en: 'Conflict-Free Pattern', zh: '无冲突分片模式' },
+      snippet: `finance/ledger/YYYY-MM.<memberA|memberB>.jsonl\nstorage/events/items.<memberA|memberB>.jsonl\nlittle_orbit/events/orbit.<memberA|memberB>.jsonl  -->  CI: db/family.sqlite`
+    },
+    obsidian_pipe: {
+      tag: { en: 'Data · Personal SSOT', zh: '数据层 · 个人事实源' },
+      title: { en: 'Cold Backup → Knowledge Publishing Repo', zh: '个人冷备份库 → 知识发布仓（单向加密流）' },
+      plain: {
+        en: 'All personal notes, chronicles, and verified career facts live in plain-text Markdown on my own devices first, then publish one-way through an encrypted pipeline to power private web apps.',
+        zh: '所有个人笔记、编年史和核实过的职业经历，首先以纯文本 Markdown 留在本地 Obsidian；再通过单向公钥加密流水线发布，供私人 Web 应用只读或安全回写。'
+      },
+      deep: {
+        en: 'One-way mirror from iCloud Obsidian vault to GitHub; CI workflows encrypt payloads with public keys using the shared encrypt-envelope.mjs script so CI never holds decryption keys.',
+        zh: '本地笔记库单向镜像后，由 CI 使用公钥执行信封加密发布；CI 本身绝不持有任何解密私钥或口令，确保零泄露风险。'
+      },
+      snippetLabel: { en: 'Zero-Trust Publishing', zh: '零信任发布链' },
+      snippet: `Obsidian (Markdown) -> CI Public-Key Encrypt -> *.enc.json (Static Repo)`
+    },
+    family_runtime: {
+      tag: { en: 'Runtime · Family Space', zh: '运行时 · 家庭域底座' },
+      title: { en: '/family/ Shared Runtime & Auth', zh: '/family/ 家庭共享运行时与鉴权' },
+      plain: {
+        en: 'The shared engine for all household apps. Handles dual-member login, loads the compiled SQLite database into the browser, and holds a write token that can ONLY touch the family repo.',
+        zh: '所有家庭应用的共享底座。负责两个家庭用户独立登录、在浏览器本地加载 SQLite 数据库，并管理严格限定在家庭仓库内的写入令牌。'
+      },
+      deep: {
+        en: 'Provides session.js, vault.js, write-token.js, family-db.js (sql.js WASM), and family-shell.css. Enforces strict PAT isolation so Family Space cannot read or write Personal Obsidian repos.',
+        zh: '统一提供鉴权、本地数据库水合与壳子样式；写入令牌严格隔离，确保家庭空间绝无可能触碰个人隐私库。'
+      },
+      snippetLabel: { en: 'Least-Privilege Token', zh: '最小权限边界' },
+      snippet: `TOKEN_SCOPE: Family Data Repo (Contents: Read & Write ONLY)\nBLOCKED:     Personal Knowledge Repo, Cold Backup, Career Studio`
+    },
+    private_runtime: {
+      tag: { en: 'Runtime · Private Space', zh: '运行时 · 私人域底座' },
+      title: { en: '/private/ Shared Runtime & Vault', zh: '/private/ 私人运行时与端侧金库' },
+      plain: {
+        en: 'The shared engine for personal apps. Unlocks encrypted files strictly inside the browser on my device, wiping keys from memory as soon as decryption finishes.',
+        zh: '所有私人应用的共享底座。仅在用户本地浏览器内存里解锁加密数据，用完立即清零密钥；即使页面托管在公开站点上也无法被窥探。'
+      },
+      deep: {
+        en: 'Provides vault.js, session.js, envelope.js, routes.js, and project-shell.css. Service Workers across all PWAs explicitly bypass /private/ and encrypted JSON endpoints.',
+        zh: '统一管理登录态、信封解包与共享顶栏；所有私人 PWA 的 Service Worker 均严禁缓存鉴权路径与密文载荷。'
+      },
+      snippetLabel: { en: 'Memory & Cache Hygiene', zh: '内存与缓存红线' },
+      snippet: `DECRYPT: In-browser Web Crypto API -> keyBuffer.fill(0)\nSW_RULE: Never cache /private/, /family/, or *.enc.json`
+    },
+    family_apps: {
+      tag: { en: 'Views · Household', zh: '应用层 · 家庭协同' },
+      title: { en: 'Family Finance · Family Storage · Little Orbit', zh: '家庭财务 · 家庭库存 · Little Orbit 育儿档案' },
+      plain: {
+        en: 'Three focused mobile PWAs built around real daily friction — tracking 7 multi-currency accounts, household restocking, and our son\'s growth, vaccines, and dual-city schooling.',
+        zh: '围绕高频家庭痛点打造的 3 个轻量移动端 PWA：管 7 类多币种资产账本、管日用品补货库存、管孩子成长与双城医疗升学档案。'
+      },
+      deep: {
+        en: 'Pure Chinese UI with warm Amber (#b45309) visual identity and >=44px mobile touch targets. Built from shared templates and reading from the single family.sqlite truth.',
+        zh: '统一采用暖琥珀主色与 >=44px 移动端触控规范；前端只做轻量化交互展示，数据全部回流至单一家族库。'
+      },
+      snippetLabel: { en: 'Shared App Pattern', zh: '统一应用模式' },
+      snippet: `UI:   Minimal mobile-first PWA (Amber #b45309)\nDATA: Read family.sqlite locally -> Append <memberA|memberB>.jsonl shard`
+    },
+    private_apps: {
+      tag: { en: 'Views · Personal', zh: '应用层 · 个人效率' },
+      title: { en: 'Career Studio · Private Memory · Newspaper · EPS', zh: 'Career Studio · Private Memory · 早晚报 · EPS' },
+      plain: {
+        en: 'Four personal tools built on one unified Teal interface: tailored CV & interview prep from verified facts, private life chronicle, noise-free daily briefings, and thought-experiment whitepapers.',
+        zh: '统一 Teal 视觉风格的 4 个私人工作台：基于核实经历库做定向求职准备、私人编年史归档、无算法噪音的每日早晚报、以及制度白皮书阅读器。'
+      },
+      deep: {
+        en: 'Each app sits on the /private/ shell, consumes client-decrypted Obsidian data, and stays completely decoupled from the underlying Markdown source.',
+        zh: '全部挂载在 /private/ 共享壳子之下，消费端侧解密后的 Obsidian 数据，与底层 Markdown 原件完全解耦。'
+      },
+      snippetLabel: { en: 'Shared App Pattern', zh: '统一应用模式' },
+      snippet: `UI:   Editorial Slate + Teal (#0f766e) PWA\nDATA: Decrypt *.enc.json in browser -> Optional single-repo write-back`
+    }
+  };
+
+  const CONTRACT_DATA = {
+    sharding: {
+      cat: 'core',
+      badge: { en: 'Data Contract · Concurrency', zh: '数据规范 · 并发无冲突' },
+      name: 'Append-Only Member Sharding (JSONL)',
+      desc: {
+        en: 'Instead of running a central database server to lock rows when two people log expenses or inventory updates on their phones, every write appends a timestamped event line to a member-specific shard file.',
+        zh: '无需架设昂贵的中心数据库服务器来解决“两个人同时改同一张表”的锁冲突。每次手机端录入，只往各自专属的月度日志文件末尾追加一行事件，从数据结构上彻底消灭并发冲突。'
+      },
+      why: {
+        en: 'Systemic Thinking: Solve concurrency at the data-model level rather than buying infrastructure complexity.',
+        zh: '全局思维体现：用数据分片设计消灭并发问题，而不是靠堆砌后端基础设施来硬扛。'
+      },
+      snippet: `finance/ledger/2026-12.memberA.jsonl <-- Member A writes only here\nfinance/ledger/2026-12.memberB.jsonl <-- Member B writes only here\n-- Zero merge conflicts, 100% auditable event history.`
+    },
+    sqlite_compile: {
+      cat: 'core',
+      badge: { en: 'Data Contract · Quality Gate', zh: '数据规范 · 质量门禁' },
+      name: 'schema.sql + Automated Integrity Gate',
+      desc: {
+        en: 'Scheduled & on-demand CI workflows compile all JSONL shards into a single relational SQLite database (family.sqlite) and enforce foreign-key and schema integrity checks.',
+        zh: '定时与按需触发构建脚本，按统一 schema.sql 将分散日志编译成标准关系型数据库（family.sqlite），并强制执行外键与数据完整性校验——就像银行的 DQ 门禁一样。'
+      },
+      why: {
+        en: 'Lineage from CRRA: Never let downstream views consume unvalidated raw inputs. Validate at compilation time.',
+        zh: '与 CRRA 一脉相承：绝不让未校验的脏数据流入前端视图；在数据汇总编译阶段设置强制质量门禁。'
+      },
+      snippet: `SCHEDULE / DISPATCH -> build_sqlite.py\n  1. Replay JSONL event shards in order\n  2. Enforce PRAGMA foreign_key_check\n  3. Publish validated db/family.sqlite`
+    },
+    obsidian_ssot: {
+      cat: 'core',
+      badge: { en: 'Data Contract · Portability', zh: '数据规范 · 可移植性' },
+      name: 'Obsidian Plain-Text Single Source of Truth',
+      desc: {
+        en: 'All career facts, methodology notes, and life chronicles live in standard Markdown files with stable taxonomy. Career Studio reads directly from this verified store rather than inventing a proprietary database.',
+        zh: '所有核实过的职业经历、方法论笔记与个人编年史，全部以标准 Markdown 存放在结构化目录中。Career Studio 直接消费这份唯一事实源，而不自己另起炉灶存一份孤立数据。'
+      },
+      why: {
+        en: 'Longevity Guarantee: Plain text + Git outlives every app, framework, and AI model.',
+        zh: '长期主义保障：纯文本 Markdown + Git 版本控制，活得比任何前端框架或 AI 工具都久。'
+      },
+      snippet: `Personal Cold Backup (Markdown Source)\n  ├── Career Facts (Verified) --> Career Studio\n  └── Private Memory          --> Private Memory PWA`
+    },
+    domain_isolation: {
+      cat: 'gov',
+      badge: { en: 'Governance · Security Boundary', zh: '治理规范 · 安全边界' },
+      name: 'Dual-Domain Isolation & Least Privilege',
+      desc: {
+        en: 'Private and Family spaces are separated across repositories, runtime paths (/private/ vs /family/), visual themes (Teal vs Amber), Service Worker caches, and Fine-Grained Personal Access Tokens.',
+        zh: '私人域与家庭域在仓库物理存储、运行时路径（/private/ vs /family/）、视觉色彩（Teal vs Amber）、离线缓存策略以及细粒度访问令牌上实现五重隔离。'
+      },
+      why: {
+        en: 'Containment by Design: A compromised token or cached asset in one domain can never leak into the other.',
+        zh: '架构级风险隔离：即使某一域的写入令牌或缓存发生意外，也绝不可能波及另一域的核心资产。'
+      },
+      snippet: `FAMILY_PAT:  Family Data Repo ONLY (read/write)\nPRIVATE_PAT: Personal Knowledge Repo ONLY (read/write)\nSW_CACHE:    App shell ONLY — never auth or *.enc.json`
+    },
+    design_tokens: {
+      cat: 'gov',
+      badge: { en: 'Governance · Consistency', zh: '治理规范 · 体验一致' },
+      name: 'DESIGN.md & Standard App Skeletons',
+      desc: {
+        en: 'One authoritative design spec defines typography, spacing, Slate/Blue/Teal/Amber colour tokens, sticky mobile pill navigation, and 44px touch targets. New apps start from vetted templates.',
+        zh: '一份权威设计契约统一规定了全站字体、间距、色板 Token、移动端吸顶横向胶囊导航以及 >=44px 触控标准。新建应用直接基于标准骨架起步，杜绝风格漂移。'
+      },
+      why: {
+        en: 'Zero Entropy: Consistency comes from shared standards and starter templates, not manual pixel-pushing.',
+        zh: '对抗系统熵增：跨应用的一致性靠的是统一标准与骨架模板，而不是每次重头跟 AI 磨像素。'
+      },
+      snippet: `standards-repo/\n  ├── DESIGN.md              (Authoritative visual tokens)\n  ├── standards/01..04.md    (Security, UI, Sync, Deploy)\n  └── templates/private-app/ (Ready-to-ship PWA skeleton)`
+    },
+    ai_contract: {
+      cat: 'gov',
+      badge: { en: 'Governance · AI Control', zh: '治理规范 · 驾驭 AI' },
+      name: 'Human-AI Pact & Ratchet Audit Loop',
+      desc: {
+        en: 'Defines what humans own (problem framing, data contracts, security boundaries, acceptance) vs. what AI executes — reinforced by periodic cross-repo audits that turn real-world findings back into permanent guardrails.',
+        zh: '明确划定人机权责边界：人类掌握需求判断、数据契约、安全边界与验收；AI 在最小改动原则下执行。同时通过周期性跨仓审计，把实战踩坑持续反哺进基层规范（棘轮机制）。'
+      },
+      why: {
+        en: 'Why It Scales: Static rules alone drift. Rules → Build → Audit → Ratchet raises the quality floor across every repo.',
+        zh: '规模化关键：静态规范管不住细节；「规范 → 建造 → 实战审计 → 反哺规则」的棘轮闭环，才能让多仓质量底线越垫越高。'
+      },
+      snippet: `1. Lock domain & data shape before creating a repo\n2. Implement inside minimal diffs + run real checks\n3. Periodic cross-repo audit -> ratchet back to standards`
+    }
+  };
+
+  let currentScenario = 'finance';
+  let currentTrace = 'all';
+  let currentNode = 'dev_standards';
+  let currentContract = 'sharding';
+
+  function getLang() {
+    return document.documentElement.getAttribute('data-lang') === 'zh' ? 'zh' : 'en';
+  }
+
+  function renderBA() {
+    const lang = getLang();
+    const d = BA_DATA[currentScenario];
+    const html = ['before', 'after'].map(side => {
+      const s = d[side];
+      const items = s.steps[lang].map((txt, i) =>
+        `<li><span class="ba-step-idx">${i + 1}</span><span>${txt}</span></li>`
+      ).join('');
+      return `
+        <div class="ba-card ${side}">
+          <div class="ba-head">
+            <span class="ba-pill">${s.pill[lang]}</span>
+            <span class="ba-time">${s.time[lang]}</span>
+          </div>
+          <ul class="ba-steps">${items}</ul>
+          <div class="ba-verdict">${s.verdict[lang]}</div>
+        </div>
+      `;
+    }).join('');
+    document.getElementById('baContainer').innerHTML = html;
+  }
+
+  function renderInspector() {
+    const lang = getLang();
+    const n = NODE_DATA[currentNode];
+    const plainTitle = lang === 'zh' ? '白话定位：为什么需要这一层？' : 'Plain-English Role';
+    const deepTitle  = lang === 'zh' ? '架构与规范设计' : 'Architecture & Governance Design';
+
+    document.getElementById('nodeInspector').innerHTML = `
+      <div class="inspector-kicker">
+        <span class="inspector-tag">${n.tag[lang]}</span>
+      </div>
+      <div class="inspector-title">${n.title[lang]}</div>
+      <div class="layer-card plain">
+        <div class="layer-card-label">${plainTitle}</div>
+        <p>${n.plain[lang]}</p>
+      </div>
+      <div class="layer-card deep">
+        <div class="layer-card-label">${deepTitle}</div>
+        <p>${n.deep[lang]}</p>
+      </div>
+      <div class="code-snippet-label">${n.snippetLabel[lang]}</div>
+      <div class="code-snippet">${n.snippet}</div>
+    `;
+  }
+
+  function applyTrace() {
+    const lang = getLang();
+    const stage = document.getElementById('svgStage');
+    const banner = document.getElementById('traceBanner');
+    const info = TRACE_INFO[currentTrace];
+
+    banner.className = 'trace-banner ' + info.cls;
+    banner.textContent = info[lang];
+
+    const nodes = stage.querySelectorAll('.svg-node');
+    const flows = stage.querySelectorAll('.svg-flow');
+
+    const traceNodesMap = {
+      amber: ['family_data', 'family_runtime', 'family_apps'],
+      teal:  ['obsidian_pipe', 'private_runtime', 'private_apps'],
+      blue:  ['dev_standards', 'ai_context', 'family_data', 'obsidian_pipe']
+    };
+
+    if (currentTrace === 'all') {
+      stage.classList.remove('dim-mode');
+      nodes.forEach(el => el.classList.remove('in-trace'));
+      flows.forEach(el => el.classList.remove('in-trace', 'animated-flow'));
+    } else {
+      stage.classList.add('dim-mode');
+      const allowed = traceNodesMap[currentTrace] || [];
+      nodes.forEach(el => el.classList.toggle('in-trace', allowed.includes(el.dataset.node)));
+      flows.forEach(el => {
+        const match = el.dataset.flow === currentTrace;
+        el.classList.toggle('in-trace', match);
+        el.classList.toggle('animated-flow', match);
+      });
+    }
+  }
+
+  function renderContractDetail() {
+    const lang = getLang();
+    const m = CONTRACT_DATA[currentContract];
+    const label = lang === 'zh' ? '规范契约示意' : 'Contract Pattern';
+
+    document.getElementById('modelDetail').innerHTML = `
+      <div class="md-header">
+        <div class="md-title">${m.name}</div>
+        <span class="md-pill ${m.cat}">${m.badge[lang]}</span>
+      </div>
+      <p class="md-desc">${m.desc[lang]}</p>
+      <div class="md-why">${m.why[lang]}</div>
+      <div class="code-snippet-label" style="margin-top:0; margin-bottom:8px;">${label}</div>
+      <div class="code-snippet">${m.snippet}</div>
+    `;
+  }
+
+  function updateLangButton() {
+    const btn = document.getElementById('langToggle');
+    const lang = getLang();
+    btn.textContent = lang === 'zh' ? 'EN' : '中文';
+    btn.setAttribute('aria-label', lang === 'zh' ? 'Switch to English' : '切换到中文');
+  }
+
+  function renderAllDynamic() {
+    updateLangButton();
+    renderBA();
+    renderInspector();
+    applyTrace();
+    renderContractDetail();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+
+    document.getElementById('langToggle').addEventListener('click', function () {
+      const next = getLang() === 'zh' ? 'en' : 'zh';
+      document.documentElement.setAttribute('data-lang', next);
+      document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
+      try { localStorage.setItem('jz-lang', next); } catch (_) {}
+      renderAllDynamic();
+    });
+
+    document.querySelectorAll('#baTabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#baTabs .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentScenario = btn.dataset.scenario;
+        renderBA();
+      });
+    });
+
+    document.querySelectorAll('#traceBtns .trace-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#traceBtns .trace-btn').forEach(b => {
+          b.classList.remove('active-all', 'active-teal', 'active-amber', 'active-blue');
+        });
+        currentTrace = btn.dataset.trace;
+        btn.classList.add('active-' + currentTrace);
+        if (currentTrace === 'amber') currentNode = 'family_data';
+        else if (currentTrace === 'teal') currentNode = 'obsidian_pipe';
+        else if (currentTrace === 'blue') currentNode = 'dev_standards';
+        document.querySelectorAll('.svg-node').forEach(n => n.classList.toggle('selected', n.dataset.node === currentNode));
+        applyTrace();
+        renderInspector();
+      });
+    });
+
+    document.querySelectorAll('.svg-node').forEach(node => {
+      const selectNode = () => {
+        currentNode = node.dataset.node;
+        document.querySelectorAll('.svg-node').forEach(n => n.classList.remove('selected'));
+        node.classList.add('selected');
+        renderInspector();
+      };
+      node.setAttribute('role', 'button');
+      node.setAttribute('tabindex', '0');
+      node.addEventListener('click', selectNode);
+      node.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selectNode();
+        }
+      });
+    });
+
+    document.querySelectorAll('#tablePicker .tbl-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tablePicker .tbl-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentContract = btn.dataset.table;
+        renderContractDetail();
+      });
+    });
+
+    renderAllDynamic();
+  });
+</script>
+</body>
+</html>

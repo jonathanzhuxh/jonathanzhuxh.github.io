@@ -1,0 +1,2159 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OD/EL Reporting Automation — Jonathan Zhu</title>
+  <meta name="description" content="Interactive case study: inheriting an undocumented regulatory reporting process during COVID with zero IT support, and cutting month-end close from 6 days to 30 minutes via Daily Hygiene." />
+  <link rel="canonical" href="https://jonathanzhuxh.github.io/projects/odel/deep-dive.html" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="OD/EL Reporting Automation — Jonathan Zhu" />
+  <meta property="og:description" content="How a unified 5-layer data model and 5-minute daily hygiene cut regulatory month-end close from 6 days to 30 minutes with zero IT resources." />
+  <meta property="og:url" content="https://jonathanzhuxh.github.io/projects/odel/deep-dive.html" />
+  <meta property="og:image" content="https://jonathanzhuxh.github.io/assets/avatar.jpg" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="OD/EL Reporting Automation — Jonathan Zhu" />
+  <meta name="twitter:description" content="Cutting regulatory month-end close from 6 days to 30 minutes with zero IT support." />
+  <meta name="twitter:image" content="https://jonathanzhuxh.github.io/assets/avatar.jpg" />
+  <link rel="icon" type="image/svg+xml" href="https://jonathanzhuxh.github.io/assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet" />
+  <script src="/assets/case-study.js?v=1"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:            #f8fafc;
+      --surface:       #ffffff;
+      --surface-muted: #f1f5f9;
+      --border:        #e2e8f0;
+      --border-strong: #cbd5e1;
+      --muted:         #64748b;
+      --body:          #334155;
+      --heading:       #0f172a;
+      --accent:        #2563eb;
+      --accent-hover:  #1d4ed8;
+      --accent-soft:   #eff6ff;
+      --accent2:       #0f766e;
+      --accent2-soft:  #f0fdfa;
+      --green:         #059669;
+      --green-soft:    #ecfdf5;
+      --amber:         #d97706;
+      --amber-soft:    #fffbeb;
+      --rose:          #e11d48;
+      --rose-soft:     #fff1f2;
+      --shadow-sm:     0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+      --shadow-md:     0 4px 16px rgba(15, 23, 42, 0.06), 0 1px 4px rgba(15, 23, 42, 0.04);
+      --shadow-hover:  0 10px 26px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --font-display:  'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-sans:     'Inter', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono:     'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --header-bg:     rgba(248, 250, 252, 0.92);
+    }
+
+    html { scroll-behavior: smooth; }
+    html[data-lang="en"] .i18n-zh { display: none !important; }
+    html[data-lang="zh"] .i18n-en { display: none !important; }
+
+    body {
+      background: var(--bg);
+      color: var(--body);
+      font-family: var(--font-sans);
+      font-weight: 400;
+      line-height: 1.78;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .glow-top {
+      position: fixed; top: -220px; left: 20%; width: 760px; height: 760px;
+      background: radial-gradient(ellipse, rgba(37, 99, 235, 0.045) 0%, transparent 65%);
+      pointer-events: none; z-index: 0;
+    }
+    .glow-right {
+      position: fixed; bottom: 0; right: -12%; width: 560px; height: 560px;
+      background: radial-gradient(ellipse, rgba(15, 118, 110, 0.035) 0%, transparent 65%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── Top Nav & Mobile Subnav ── */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .top-nav {
+      padding: 14px 36px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+    }
+    .nav-back {
+      display: inline-flex; align-items: center; gap: 8px;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 500;
+      transition: color 0.2s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .nav-back:hover { color: var(--accent); }
+    .nav-back svg { width: 14px; height: 14px; }
+
+    .nav-links { display: flex; align-items: center; gap: 6px; }
+    .nav-link {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 7px;
+      transition: color 0.2s, background 0.2s;
+    }
+    .nav-link:hover { color: var(--heading); background: var(--surface-muted); }
+
+    .mobile-subnav { display: none; }
+    @media (max-width: 820px) {
+      .top-nav {
+        padding: 12px 16px;
+        gap: 8px;
+        flex-wrap: nowrap;
+      }
+      .nav-links { display: none; }
+      .nav-back, .lang-toggle {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+      }
+      .mobile-subnav {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        background: var(--header-bg);
+        border-bottom: 1px solid var(--border);
+      }
+      .mobile-subnav::-webkit-scrollbar { display: none; }
+      .subnav-pill {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 14px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--body);
+        text-decoration: none;
+        font-size: 13.5px;
+        font-weight: 500;
+        line-height: 1.3;
+        white-space: nowrap;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+      .subnav-pill:hover {
+        color: var(--heading);
+        background: var(--surface-muted);
+      }
+      .subnav-pill.active,
+      .subnav-pill.active:hover {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+        font-weight: 600;
+      }
+    }
+
+    .nav-right {
+      display: flex; align-items: center; gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .lang-toggle {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      color: var(--body);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .lang-toggle:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* ── Page Container ── */
+    .page {
+      position: relative; z-index: 1;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 0 32px 100px;
+    }
+    @media (max-width: 640px) { .page { padding: 0 18px 80px; } }
+
+    /* ── Hero ── */
+    .hero {
+      padding-top: 52px;
+      padding-bottom: 56px;
+      border-bottom: 1px solid var(--border);
+    }
+    @media (max-width: 820px) {
+      .hero { padding-top: 36px; }
+    }
+    .hero-eyebrow {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .hero-eyebrow::after {
+      content: ''; width: 64px; height: 1px;
+      background: linear-gradient(to right, rgba(37, 99, 235, 0.45), transparent);
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.15rem, 5vw, 3.35rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      color: var(--heading);
+      margin-bottom: 18px;
+      max-width: 820px;
+    }
+    .hero-title em { font-style: normal; color: var(--accent); }
+    .hero-lead {
+      font-size: 17px;
+      line-height: 1.75;
+      color: var(--body);
+      max-width: 740px;
+      margin-bottom: 28px;
+    }
+    .hero-lead strong { color: var(--heading); font-weight: 600; }
+
+    .hero-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 760px) { .hero-kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-val {
+      font-family: var(--font-display);
+      font-size: 1.85rem;
+      font-weight: 800;
+      color: var(--heading);
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      margin-bottom: 5px;
+    }
+    .kpi-val span { color: var(--accent); font-size: 1.15rem; font-weight: 700; }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.35; }
+
+    .meta-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    @media (max-width: 820px) { .meta-strip { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .meta-strip { grid-template-columns: 1fr; } }
+    .meta-item-label {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 3px;
+    }
+    .meta-item-val { font-size: 13px; font-weight: 600; color: var(--heading); line-height: 1.45; }
+    .disclaimer-note { margin-top: 16px; font-size: 12px; color: var(--muted); }
+
+    /* ── Sections ── */
+    section {
+      padding: 64px 0;
+      border-bottom: 1px solid var(--border);
+      scroll-margin-top: 76px;
+    }
+    @media (max-width: 820px) {
+      section { scroll-margin-top: 136px; }
+    }
+    section:last-of-type { border-bottom: none; }
+    .section-tag {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--accent2); margin-bottom: 12px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .section-tag .num { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); }
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 3.2vw, 2.15rem);
+      font-weight: 700; color: var(--heading);
+      line-height: 1.2; letter-spacing: -0.025em; margin-bottom: 14px;
+    }
+    .section-title em { font-style: normal; color: var(--accent); }
+    .section-intro { font-size: 15.5px; color: var(--body); max-width: 740px; margin-bottom: 28px; }
+    p { margin-bottom: 14px; font-size: 15px; }
+    p:last-child { margin-bottom: 0; }
+    strong { color: var(--heading); font-weight: 600; }
+
+    .context-box {
+      background: var(--accent-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 18px 22px;
+      margin-bottom: 26px;
+      display: flex; gap: 14px; align-items: flex-start;
+    }
+    .context-badge {
+      flex-shrink: 0; background: var(--accent); color: #fff;
+      font-size: 11px; font-weight: 700; padding: 4px 9px;
+      border-radius: 6px; margin-top: 2px; letter-spacing: 0.04em;
+    }
+    .context-text { font-size: 14px; color: #1e3a8a; line-height: 1.65; }
+
+    /* ── 01. Temporal Calendar Visualiser ── */
+    .cal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 26px;
+    }
+    .cal-row { margin-bottom: 20px; }
+    .cal-row:last-child { margin-bottom: 0; }
+    .cal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px;
+      margin-bottom: 10px;
+    }
+    .cal-label {
+      font-size: 13px; font-weight: 700; color: var(--heading);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .cal-tag {
+      font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 5px;
+      text-transform: uppercase; letter-spacing: 0.06em;
+    }
+    .cal-tag.bad  { background: var(--rose-soft); color: #be123c; }
+    .cal-tag.good { background: var(--green-soft); color: #065f46; }
+    .cal-summary { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-weight: 600; }
+
+    .cal-strip {
+      display: grid;
+      grid-template-columns: repeat(22, 1fr) 6px repeat(6, 1fr);
+      gap: 4px;
+      align-items: end;
+    }
+    @media (max-width: 720px) {
+      .cal-strip { gap: 2px; }
+    }
+    .cal-cell {
+      height: 30px;
+      border-radius: 5px;
+      position: relative;
+      display: flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 600;
+    }
+    .cal-cell.idle { background: #f1f5f9; border: 1px solid #e2e8f0; color: #94a3b8; }
+    .cal-cell.panic { background: #ffe4e6; border: 1px solid #fda4af; color: #be123c; height: 42px; }
+    .cal-cell.hygiene { background: #ecfdf5; border: 1px solid #6ee7b7; color: #047857; height: 22px; }
+    .cal-cell.close-ok { background: #2563eb; border: 1px solid #1d4ed8; color: #ffffff; height: 32px; }
+    .cal-cell.free { background: #f8fafc; border: 1px dashed #cbd5e1; color: #94a3b8; }
+    .cal-divider { height: 42px; width: 2px; background: var(--border-strong); justify-self: center; border-radius: 2px; }
+
+    .cal-axis {
+      display: flex; justify-content: space-between;
+      margin-top: 8px;
+      font-size: 11px; color: var(--muted);
+    }
+
+    /* ── Tabs & Before/After Cards ── */
+    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .tab-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 9px; padding: 9px 16px;
+      font-family: var(--font-sans); font-size: 13px; font-weight: 600;
+      color: var(--muted); cursor: pointer; transition: all 0.2s;
+    }
+    .tab-btn:hover { border-color: var(--border-strong); color: var(--heading); }
+    .tab-btn.active { background: var(--heading); border-color: var(--heading); color: #fff; box-shadow: var(--shadow-sm); }
+
+    .ba-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    @media (max-width: 760px) { .ba-grid { grid-template-columns: 1fr; } }
+    .ba-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 24px; box-shadow: var(--shadow-sm);
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .ba-card.before { border-top: 3px solid var(--rose); }
+    .ba-card.after  { border-top: 3px solid var(--green); }
+    .ba-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .ba-pill { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; }
+    .ba-card.before .ba-pill { background: var(--rose-soft); color: #be123c; }
+    .ba-card.after  .ba-pill { background: var(--green-soft); color: #065f46; }
+    .ba-time { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--muted); }
+    .ba-steps { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .ba-steps li {
+      display: flex; align-items: flex-start; gap: 10px;
+      font-size: 13.75px; line-height: 1.55; color: var(--body);
+      background: var(--bg); padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    .ba-step-idx {
+      flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono); font-size: 11px; font-weight: 700; margin-top: 1px;
+    }
+    .ba-card.before .ba-step-idx { background: #ffe4e6; color: #be123c; }
+    .ba-card.after  .ba-step-idx { background: #d1fae5; color: #065f46; }
+    .ba-verdict { margin-top: auto; padding-top: 12px; border-top: 1px dashed var(--border); font-size: 13px; font-weight: 600; }
+    .ba-card.before .ba-verdict { color: #be123c; }
+    .ba-card.after  .ba-verdict { color: #047857; }
+
+    .pull-quote {
+      border-left: 3px solid var(--accent);
+      background: var(--surface);
+      padding: 16px 22px;
+      margin: 24px 0 0;
+      border-radius: 0 10px 10px 0;
+      box-shadow: var(--shadow-sm);
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 1.05rem;
+      line-height: 1.55;
+      color: var(--heading);
+    }
+
+    /* ── 02. Interactive Architecture Flow Explorer ── */
+    .trace-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 16px;
+    }
+    .trace-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .trace-btn {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 14px;
+      font-family: var(--font-sans); font-size: 12.5px; font-weight: 600;
+      color: var(--body); cursor: pointer;
+      display: inline-flex; align-items: center; gap: 7px; transition: all 0.2s;
+    }
+    .trace-btn:hover { border-color: var(--border-strong); background: var(--surface-muted); }
+    .trace-btn .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .trace-btn.active-all   { background: var(--heading); color: #fff; border-color: var(--heading); }
+    .trace-btn.active-daily { background: #ecfdf5; color: #065f46; border-color: #10b981; }
+    .trace-btn.active-el    { background: #fffbeb; color: #92400e; border-color: #f59e0b; }
+    .trace-btn.active-month { background: #eff6ff; color: #1e40af; border-color: #3b82f6; }
+    .trace-hint { font-size: 12px; color: var(--muted); }
+
+    .arch-workspace { display: grid; grid-template-columns: 1.38fr 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 960px) { .arch-workspace { grid-template-columns: 1fr; } }
+
+    .svg-stage {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px; box-shadow: var(--shadow-sm); overflow-x: auto;
+    }
+    .svg-stage svg { width: 100%; height: auto; display: block; min-width: 540px; }
+
+    .svg-node { cursor: pointer; transition: opacity 0.25s, filter 0.2s; }
+    .svg-node:focus-visible, .step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .svg-node:hover rect.node-box { filter: brightness(0.97); stroke-width: 2; }
+    .svg-node.selected rect.node-box {
+      stroke: #0f172a !important; stroke-width: 2.4 !important;
+      filter: drop-shadow(0 3px 8px rgba(15, 23, 42, 0.14));
+    }
+    .svg-flow { transition: opacity 0.25s, stroke-width 0.25s; }
+    .svg-stage.dim-mode .svg-node:not(.in-trace),
+    .svg-stage.dim-mode .svg-flow:not(.in-trace) { opacity: 0.22; }
+    .svg-flow.animated-flow {
+      stroke-dasharray: 8 5;
+      animation: flowDash 1s linear infinite;
+      stroke-width: 2.8 !important;
+    }
+    @keyframes flowDash { to { stroke-dashoffset: -26; } }
+
+    .trace-banner {
+      margin-top: 12px; padding: 11px 14px; border-radius: 9px;
+      font-size: 12.75px; line-height: 1.55;
+      background: var(--surface-muted); color: var(--body); border: 1px solid var(--border);
+    }
+    .trace-banner.mode-daily { background: var(--green-soft); border-color: #a7f3d0; color: #065f46; }
+    .trace-banner.mode-el    { background: var(--amber-soft); border-color: #fde68a; color: #92400e; }
+    .trace-banner.mode-month { background: var(--accent-soft); border-color: #bfdbfe; color: #1e40af; }
+
+    .inspector {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 22px; box-shadow: var(--shadow-md);
+      position: sticky; top: 84px;
+    }
+    .inspector-kicker { margin-bottom: 8px; }
+    .inspector-tag {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; padding: 3px 9px; border-radius: 5px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .inspector-title {
+      font-family: var(--font-display); font-size: 1.25rem; font-weight: 700;
+      color: var(--heading); margin-bottom: 14px; line-height: 1.25;
+    }
+    .layer-card { border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; border: 1px solid var(--border); }
+    .layer-card.plain { background: #f8fafc; border-left: 3px solid var(--accent); }
+    .layer-card.deep  { background: #ffffff; border-left: 3px solid var(--accent2); }
+    .layer-card-label {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; margin-bottom: 6px;
+    }
+    .layer-card.plain .layer-card-label { color: var(--accent); }
+    .layer-card.deep  .layer-card-label { color: var(--accent2); }
+    .layer-card p { font-size: 13.5px; line-height: 1.65; color: var(--body); margin-bottom: 0; }
+    .code-snippet-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--muted); margin-top: 12px; margin-bottom: 5px;
+    }
+    .code-snippet {
+      background: #0f172a; color: #e2e8f0; border-radius: 9px;
+      padding: 12px 14px; font-family: var(--font-mono); font-size: 11.5px;
+      line-height: 1.6; overflow-x: auto; white-space: pre;
+    }
+
+    /* ── 03. 5-Layer Data Model Explorer ── */
+    .model-layout { display: grid; grid-template-columns: 300px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 860px) { .model-layout { grid-template-columns: 1fr; } }
+
+    .picker-group {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; box-shadow: var(--shadow-sm);
+    }
+    .picker-group-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .picker-group-title { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #065f46; }
+    .picker-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: var(--green-soft); color: #047857; }
+
+    .tbl-btn {
+      width: 100%; text-align: left; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 12px; margin-bottom: 7px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      transition: all 0.18s; font-family: var(--font-sans);
+    }
+    .tbl-btn:last-child { margin-bottom: 0; }
+    .tbl-btn:hover { border-color: var(--border-strong); background: #fff; }
+    .tbl-btn.active { background: var(--heading); border-color: var(--heading); color: #fff; }
+    .tbl-name { font-family: var(--font-mono); font-size: 12.2px; font-weight: 600; }
+    .tbl-sub { font-size: 11px; opacity: 0.78; }
+
+    .model-detail {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 24px; box-shadow: var(--shadow-sm);
+    }
+    .md-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    .md-title { font-family: var(--font-mono); font-size: 1.18rem; font-weight: 700; color: var(--heading); }
+    .md-pill { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; background: var(--green-soft); color: #065f46; }
+    .md-pill.join { background: var(--accent-soft); color: #1e40af; }
+    .md-desc { font-size: 14.25px; color: var(--body); margin-bottom: 14px; line-height: 1.7; }
+    .md-why { background: var(--surface-muted); border-radius: 9px; padding: 12px 14px; font-size: 13.25px; color: var(--body); margin-bottom: 16px; }
+
+    .sample-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
+    table.sample-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    table.sample-table th {
+      background: var(--surface-muted); color: var(--heading);
+      font-family: var(--font-mono); font-size: 11px; font-weight: 600;
+      padding: 9px 11px; border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    table.sample-table td {
+      padding: 8px 11px; border-bottom: 1px solid var(--border);
+      color: var(--body); font-family: var(--font-mono); font-size: 11.5px; white-space: nowrap;
+    }
+    table.sample-table tr:last-child td { border-bottom: none; }
+    .pk-tag { display: inline-block; background: #dbeafe; color: #1e40af; font-size: 9.5px; padding: 1px 5px; border-radius: 4px; margin-left: 4px; font-weight: 700; }
+    .fk-tag { display: inline-block; background: #d1fae5; color: #065f46; font-size: 9.5px; padding: 1px 5px; border-radius: 4px; margin-left: 4px; font-weight: 700; }
+
+    /* ── 04. Methodology & Decisions ── */
+    .steps { display: flex; flex-direction: column; gap: 10px; margin-bottom: 40px; }
+    .step {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; box-shadow: var(--shadow-sm);
+      overflow: hidden; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .step:hover { border-color: var(--border-strong); }
+    .step.open { border-color: rgba(37, 99, 235, 0.5); box-shadow: var(--shadow-md); }
+    .step-header { display: flex; align-items: center; gap: 14px; padding: 16px 20px; }
+    .step-num {
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+      color: var(--accent); background: var(--accent-soft);
+      width: 28px; height: 28px; border-radius: 8px;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .step-title-text { flex: 1; font-size: 14.5px; font-weight: 600; color: var(--heading); }
+    .step-chevron { color: var(--muted); font-size: 11px; transition: transform 0.25s, color 0.2s; }
+    .step.open .step-chevron { transform: rotate(180deg); color: var(--accent); }
+    .step-body {
+      display: none; padding: 14px 20px 20px 62px;
+      font-size: 14px; color: var(--body); line-height: 1.72; border-top: 1px solid var(--border);
+    }
+    @media (max-width: 600px) { .step-body { padding: 14px 18px 18px; } }
+    .step.open .step-body { display: block; }
+    .step-lesson {
+      margin-top: 12px; padding: 10px 14px; border-radius: 8px;
+      background: var(--accent-soft); font-size: 13px; font-weight: 600; color: #1e40af;
+    }
+
+    .decisions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    @media (max-width: 680px) { .decisions { grid-template-columns: 1fr; } }
+    .decision {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; box-shadow: var(--shadow-sm); padding: 20px 22px;
+      transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+    }
+    .decision:hover { border-color: var(--border-strong); transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+    .decision-q { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent2); margin-bottom: 6px; }
+    .decision-choice { font-family: var(--font-display); font-weight: 700; color: var(--heading); font-size: 15.5px; margin-bottom: 8px; }
+    .decision-why { font-size: 13.75px; color: var(--body); line-height: 1.65; }
+
+    /* ── 05. Outcomes & Handover Revelation ── */
+    .metrics {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+      background: var(--border); border: 1px solid var(--border);
+      border-radius: 12px; box-shadow: var(--shadow-sm); overflow: hidden; margin-bottom: 28px;
+    }
+    @media (max-width: 640px) { .metrics { grid-template-columns: 1fr 1fr; } }
+    .metric { background: var(--surface); padding: 22px 20px; }
+    .metric-value {
+      font-family: var(--font-display); font-size: 1.95rem; font-weight: 800;
+      color: var(--heading); line-height: 1; letter-spacing: -0.025em; margin-bottom: 6px;
+    }
+    .metric-value .unit { font-size: 1.05rem; font-weight: 700; color: var(--accent); }
+    .metric-label { font-size: 12px; font-weight: 500; color: var(--muted); line-height: 1.4; }
+
+    .revelation-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--amber);
+      border-radius: 14px;
+      padding: 26px 28px;
+      box-shadow: var(--shadow-sm);
+      margin-top: 24px;
+    }
+    .rev-tag {
+      font-family: var(--font-mono);
+      font-size: 11px; font-weight: 700; color: #b45309;
+      text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;
+    }
+    .rev-title {
+      font-family: var(--font-display);
+      font-size: 1.35rem; font-weight: 700; color: var(--heading);
+      margin-bottom: 12px; line-height: 1.25;
+    }
+    .rev-compare {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0;
+    }
+    @media (max-width: 680px) { .rev-compare { grid-template-columns: 1fr; } }
+    .rev-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 15px 16px;
+    }
+    .rev-card-k { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; text-transform: uppercase; margin-bottom: 5px; }
+    .rev-card.op  .rev-card-k { color: #b45309; }
+    .rev-card.own .rev-card-k { color: #047857; }
+    .rev-card-t { font-size: 14px; font-weight: 700; color: var(--heading); margin-bottom: 6px; }
+    .rev-card-p { font-size: 13px; color: var(--body); line-height: 1.6; margin-bottom: 0; }
+
+    .cta-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-top: 36px; }
+    @media (max-width: 760px) { .cta-grid { grid-template-columns: 1fr; } }
+    .cta-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; box-shadow: var(--shadow-sm); padding: 26px 28px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+    }
+    .cta-title { font-family: var(--font-display); font-size: 1.2rem; font-weight: 700; color: var(--heading); margin-bottom: 6px; }
+    .cta-desc { font-size: 13.5px; color: var(--muted); line-height: 1.6; }
+    .cta-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .cta-btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px;
+      background: var(--accent); border: 1px solid var(--accent); border-radius: 8px;
+      color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 600; transition: all 0.2s;
+    }
+    .cta-btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .cta-btn.secondary { background: var(--surface); color: var(--heading); border-color: var(--border-strong); }
+    .cta-btn.secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    footer {
+      text-align: center; padding: 40px 0 24px; font-size: 12.5px;
+      color: var(--muted); position: relative; z-index: 1;
+    }
+    /* ── Two-Layer Navigation & Story Theater ── */
+    .hero-actions {
+      display: flex; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 26px;
+    }
+    .hero-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 20px; border-radius: 10px;
+      font-size: 13.5px; font-weight: 600; text-decoration: none;
+      transition: all 0.2s;
+    }
+    .hero-btn.primary {
+      background: var(--heading); color: #ffffff;
+      border: 1px solid var(--heading);
+      box-shadow: var(--shadow-sm);
+    }
+    .hero-btn.primary:hover { background: var(--accent); border-color: var(--accent); transform: translateY(-1px); }
+    .hero-btn.ghost {
+      background: var(--surface); color: var(--heading);
+      border: 1px solid var(--border-strong);
+    }
+    .hero-btn.ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--accent); }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+
+    /* Phase C: Tablet 44px nav targets */
+    .nav-back, .nav-act, .nav-deep, .lang-toggle { min-height: 44px; display: inline-flex; align-items: center; }
+  </style>
+</head>
+<body>
+
+<div class="glow-top"></div>
+<div class="glow-right"></div>
+
+<header class="site-header">
+  <nav class="top-nav" aria-label="Primary">
+    <a href="https://jonathanzhuxh.github.io/" class="nav-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5M12 5l-7 7 7 7"/>
+      </svg>
+      Jonathan Zhu
+    </a>
+
+    <div class="nav-links">
+      <a href="./" class="nav-link"><span class="i18n-en">← The Story</span><span class="i18n-zh">← 返回故事页</span></a>
+      <a href="#temporal" class="nav-link"><span class="i18n-en">Daily Hygiene</span><span class="i18n-zh">每日清洁</span></a>
+      <a href="#interactive-flow" class="nav-link"><span class="i18n-en">Architecture</span><span class="i18n-zh">交互架构</span></a>
+      <a href="#data-model" class="nav-link"><span class="i18n-en">5-Layer Model</span><span class="i18n-zh">5 层模型</span></a>
+      <a href="#outcomes" class="nav-link"><span class="i18n-en">Handover</span><span class="i18n-zh">成果反思</span></a>
+    </div>
+
+    <div class="nav-right">
+      <button id="langToggle" class="lang-toggle" aria-label="Switch language">中文</button>
+    </div>
+  </nav>
+
+  <nav class="mobile-subnav" id="mobileSubnav" aria-label="Section navigation">
+    <a href="./" class="subnav-pill"><span class="i18n-en">← Story</span><span class="i18n-zh">← 故事页</span></a>
+    <a href="#temporal" class="subnav-pill"><span class="i18n-en">Daily Hygiene</span><span class="i18n-zh">每日清洁</span></a>
+    <a href="#interactive-flow" class="subnav-pill"><span class="i18n-en">Architecture</span><span class="i18n-zh">交互架构</span></a>
+    <a href="#data-model" class="subnav-pill"><span class="i18n-en">5-Layer Model</span><span class="i18n-zh">5 层模型</span></a>
+    <a href="#methodology" class="subnav-pill"><span class="i18n-en">Methodology</span><span class="i18n-zh">方法论</span></a>
+    <a href="#outcomes" class="subnav-pill"><span class="i18n-en">Handover</span><span class="i18n-zh">成果反思</span></a>
+  </nav>
+</header>
+
+<main class="page">
+
+  <!-- ==================== HERO ==================== -->
+  <header class="hero">
+    <div class="hero-eyebrow">
+      <span class="i18n-en">Real-World Case Study · 2021 (Prequel to CRRA)</span>
+      <span class="i18n-zh">真实职业案例 · 2021（CRRA 前传）</span>
+    </div>
+
+    <h1 class="hero-title">
+      <span class="i18n-en">OD/EL Data Modelling &amp; <em>Reporting Automation</em></span>
+      <span class="i18n-zh">OD/EL 数据建模与<em>监管报送自动化</em></span>
+    </h1>
+
+    <p class="hero-lead">
+      <span class="i18n-en">
+        How I inherited an undocumented, six-day month-end reporting nightmare during COVID lockdown with <strong>zero IT support</strong> — and reduced month-end close to <strong>30 minutes</strong> by unifying two product lines into a 5-layer data model and moving data cleaning to 5 minutes every working day.
+      </span>
+      <span class="i18n-zh">
+        疫情封控期间、<strong>零 IT 支持</strong>的条件下，我接手了一份毫无文档且每逢月底就要通宵 6 天的监管报送烂摊子——通过把两条业务线收归同一套 5 层数据模型、并把数据清洗从月底前置为<strong>每天 5 分钟的日常清洁</strong>，最终将月底关账压缩至 <strong>30 分钟</strong>。
+      </span>
+    </p>
+
+    <div class="hero-actions">
+      <a href="./" class="hero-btn ghost">
+        <span class="i18n-en">← Read the 2-Min Story First</span>
+        <span class="i18n-zh">← 先看 2 分钟白话故事页</span>
+      </a>
+    </div>
+
+    <div class="hero-kpis">
+      <div class="kpi-card">
+        <div class="kpi-val">30<span> min</span></div>
+        <div class="kpi-label">
+          <span class="i18n-en">Month-end close (was 6 days)</span>
+          <span class="i18n-zh">月底关账耗时（原需 6 天）</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">~5<span> min</span></div>
+        <div class="kpi-label">
+          <span class="i18n-en">Daily hygiene processing cost</span>
+          <span class="i18n-zh">每个工作日日常清洗耗时</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">0</div>
+        <div class="kpi-label">
+          <span class="i18n-en">IT resources or dev budget</span>
+          <span class="i18n-zh">所需 IT 开发资源投入</span>
+        </div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">0</div>
+        <div class="kpi-label">
+          <span class="i18n-en">Month-end surprises (13 months)</span>
+          <span class="i18n-zh">连续 13 个月月底突发错数</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="meta-strip">
+      <div>
+        <div class="meta-item-label"><span class="i18n-en">My Role</span><span class="i18n-zh">我的角色</span></div>
+        <div class="meta-item-val">
+          <span class="i18n-en">Solo End-to-End Owner (Mapping → 5-Layer Model → Alteryx → Handover)</span>
+          <span class="i18n-zh">全链路独立负责人（数据测绘 → 5 层建模 → Alteryx 开发 → 交接）</span>
+        </div>
+      </div>
+      <div>
+        <div class="meta-item-label"><span class="i18n-en">Scope</span><span class="i18n-zh">业务范围</span></div>
+        <div class="meta-item-val">
+          <span class="i18n-en">OD &amp; EL · 2 Regulators (NFRA &amp; PBOC) · 5 Report Types</span>
+          <span class="i18n-zh">透支（OD）&amp; 委贷（EL）· 两大监管 · 5 类日/月/季报</span>
+        </div>
+      </div>
+      <div>
+        <div class="meta-item-label"><span class="i18n-en">Stack</span><span class="i18n-zh">技术栈</span></div>
+        <div class="meta-item-val">Alteryx · Excel (5-Layer SSOT)</div>
+      </div>
+      <div>
+        <div class="meta-item-label"><span class="i18n-en">Historical Context</span><span class="i18n-zh">历史背景</span></div>
+        <div class="meta-item-val">
+          <span class="i18n-en">Predecessor gone · No SOP · IT paralysed by COVID</span>
+          <span class="i18n-zh">前任已离职 · 零交接文档 · 疫情期间 IT 停摆</span>
+        </div>
+      </div>
+    </div>
+
+    <p class="disclaimer-note">
+      <span class="i18n-en">Disclaimer: No proprietary bank code or real client data is included. The institution is anonymised and all sample records are synthetic illustrations of the actual 5-layer model.</span>
+      <span class="i18n-zh">免责声明：本页面不包含任何银行专有代码或真实客户数据。机构已脱敏，所有展示的数据样例均为基于真实 5 层模型构造的模拟数据。</span>
+    </p>
+  </header>
+
+  <!-- ==================== 01. TEMPORAL REDESIGN (DAILY HYGIENE) ==================== -->
+  <section id="temporal">
+    <div class="section-tag"><span class="num">01</span> <span class="i18n-en">The Core Breakthrough · Daily Hygiene</span><span class="i18n-zh">核心破局 · 每日清洁（Daily Hygiene）</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">Don't fix month-end. <em>Redistribute</em> the work across every day.</span>
+      <span class="i18n-zh">别在月底拼命救火，把工作<em>前置</em>到每一天</span>
+    </h2>
+
+    <div class="context-box">
+      <div class="context-badge">
+        <span class="i18n-en">For non-finance readers</span>
+        <span class="i18n-zh">外行速懂背景</span>
+      </div>
+      <div class="context-text">
+        <span class="i18n-en">
+          <strong>OD (Overdraft)</strong> is like a corporate credit line where balances move almost every working day. <strong>EL (Entrusted Loans)</strong> are infrequent, longer-term loans arranged between two companies through the bank. Both must be reported daily, monthly, and quarterly to China's banking regulators (NFRA &amp; PBOC). Previously, nobody touched the messy data until month-end — causing a 6-day crisis every single month.
+        </span>
+        <span class="i18n-zh">
+          <strong>OD（透支）</strong>类似企业信用额度，几乎每个工作日都有余额变动；<strong>EL（委托贷款）</strong>则是企业间经银行委托发放的低频长期贷款。两者都需要按日、月、季向金管总局（NFRA）和央行（PBOC）报送。过去大家平时不管脏数据，全攒到月底最后几天集中爆发，导致每个月都要打 6 天硬仗。
+        </span>
+      </div>
+    </div>
+
+    <!-- Visual Month Timeline Comparison -->
+    <div class="cal-box">
+      <div class="cal-row">
+        <div class="cal-head">
+          <div class="cal-label">
+            <span class="cal-tag bad"><span class="i18n-en">Before</span><span class="i18n-zh">改造前</span></span>
+            <span class="i18n-en">Month-End Batching (Problems pile up unseen for 22 days)</span>
+            <span class="i18n-zh">月底集中突击（平时 22 天不管，错漏全堆在月底爆炸）</span>
+          </div>
+          <span class="cal-summary"><span class="i18n-en">6 full days of scramble</span><span class="i18n-zh">月底耗时 6 整天</span></span>
+        </div>
+        <div class="cal-strip" id="calBefore"></div>
+      </div>
+
+      <div class="cal-row">
+        <div class="cal-head">
+          <div class="cal-label">
+            <span class="cal-tag good"><span class="i18n-en">After</span><span class="i18n-zh">改造后</span></span>
+            <span class="i18n-en">Daily Hygiene (5 min/day incremental cleaning → calm 30-min close)</span>
+            <span class="i18n-zh">每日清洁（每天 5 分钟当天销账 → 月底 30 分钟一键交卷）</span>
+          </div>
+          <span class="cal-summary"><span class="i18n-en">~5m/day + 30m close</span><span class="i18n-zh">日均 5 分钟 + 月底 30 分钟</span></span>
+        </div>
+        <div class="cal-strip" id="calAfter"></div>
+        <div class="cal-axis">
+          <span><span class="i18n-en">← Working Days 1–22 (Intra-month)</span><span class="i18n-zh">← 当月第 1–22 个工作日（日常期）</span></span>
+          <span><span class="i18n-en">Month-End Submission Window (Days 1–6) →</span><span class="i18n-zh">月底报送窗口（第 1–6 天）→</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scenario Switcher -->
+    <div class="tab-bar" id="baTabs">
+      <button class="tab-btn active" data-scenario="close">
+        <span class="i18n-en">Scenario A: Month-End Close</span>
+        <span class="i18n-zh">场景 A：月底关账日</span>
+      </button>
+      <button class="tab-btn" data-scenario="anomaly">
+        <span class="i18n-en">Scenario B: Catching a Data Error</span>
+        <span class="i18n-zh">场景 B：发现一笔错数时</span>
+      </button>
+      <button class="tab-btn" data-scenario="checker">
+        <span class="i18n-en">Scenario C: The Checker's Experience</span>
+        <span class="i18n-zh">场景 C：复核员（Checker）体验</span>
+      </button>
+    </div>
+
+    <div class="ba-grid" id="baContainer"></div>
+
+    <div class="pull-quote">
+      <span class="i18n-en">Reports are submitted monthly. Problems should be resolved daily. Month-end dropped from 6 days to 30 minutes not because the automation was clever, but because the work was already done.</span>
+      <span class="i18n-zh">报表是按月提交的，但问题应该按天解决。月底能从 6 天降到 30 分钟，不是因为月底脚本跑得多神奇，而是因为脏活早就在每一天干完了。</span>
+    </div>
+  </section>
+
+  <!-- ==================== 02. INTERACTIVE ARCHITECTURE FLOW ==================== -->
+  <section id="interactive-flow">
+    <div class="section-tag"><span class="num">02</span> <span class="i18n-en">Interactive Architecture Map · Click Any Block</span><span class="i18n-zh">交互式全景架构图 · 点击任意模块深挖</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">Two different feeds, <em>one</em> unified model, five automated reports</span>
+      <span class="i18n-zh">两条迥异的数据源，收口进<em>同一套模型</em>，分流产出 5 类报表</span>
+    </h2>
+    <p class="section-intro">
+      <span class="i18n-en">
+        Trace how high-frequency OD downloads and low-volume manual EL entries merge cleanly into the same 5-layer model, pass through a single Alteryx modular engine, and generate all 5 NFRA &amp; PBOC reports. <strong>Click any box</strong> to inspect both the plain-English role and technical mechanics.
+      </span>
+      <span class="i18n-zh">
+        点击下方模式按钮，动态追踪高频 OD 每日清洗、低频 EL 结构化手工录入、以及月底 30 分钟一键出表的全过程。<strong>点击图中任意模块</strong>，右侧即时展开大白话解读与底层细节。
+      </span>
+    </p>
+
+    <div class="trace-toolbar">
+      <div class="trace-btns" id="traceBtns">
+        <button class="trace-btn active-all" data-trace="all">
+          <span class="dot" style="background:#64748b"></span>
+          <span class="i18n-en">Full Architecture</span><span class="i18n-zh">全景视图</span>
+        </button>
+        <button class="trace-btn" data-trace="daily">
+          <span class="dot" style="background:#059669"></span>
+          <span class="i18n-en">▶ Daily OD Hygiene (~5 min)</span><span class="i18n-zh">▶ 每日 OD 清洗链路</span>
+        </button>
+        <button class="trace-btn" data-trace="el">
+          <span class="dot" style="background:#d97706"></span>
+          <span class="i18n-en">✎ EL Structured Manual Entry</span><span class="i18n-zh">✎ EL 结构化手工录入</span>
+        </button>
+        <button class="trace-btn" data-trace="month">
+          <span class="dot" style="background:#2563eb"></span>
+          <span class="i18n-en">⚡ Month-End 30-Min Trigger</span><span class="i18n-zh">⚡ 月底 30 分钟出表</span>
+        </button>
+      </div>
+      <span class="trace-hint">
+        <span class="i18n-en">Tip: click any module in the diagram</span>
+        <span class="i18n-zh">提示：点击图中任意方框查看详情</span>
+      </span>
+    </div>
+
+    <div class="arch-workspace">
+      <div>
+        <div class="svg-stage" id="svgStage">
+          <svg viewBox="0 0 680 460" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans', 'Inter', 'Noto Sans SC', sans-serif">
+            <defs>
+              <marker id="mg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+              </marker>
+              <marker id="ma" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+              </marker>
+              <marker id="mb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+              </marker>
+            </defs>
+
+            <!-- Zone 1: Inputs -->
+            <rect x="8" y="10" width="144" height="440" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+            <text class="i18n-en" x="20" y="30" font-size="9.5" font-weight="700" fill="#475569" letter-spacing="0.8">1. DUAL FEEDS</text>
+            <text class="i18n-zh" x="20" y="30" font-size="9.5" font-weight="700" fill="#475569" letter-spacing="0.5">1. 双路原始输入</text>
+
+            <g class="svg-node" data-node="od_raw">
+              <rect class="node-box" x="18" y="46" width="124" height="64" rx="8" fill="#ecfdf5" stroke="#34d399" stroke-width="1.4"/>
+              <g class="i18n-en">
+                <text x="80" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">OD Raw Data</text>
+                <text x="80" y="89" text-anchor="middle" font-size="9" fill="#047857">Daily system export</text>
+                <text x="80" y="102" text-anchor="middle" font-size="8.5" fill="#64748b">High daily activity</text>
+              </g>
+              <g class="i18n-zh">
+                <text x="80" y="72" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">OD 透支原始数据</text>
+                <text x="80" y="89" text-anchor="middle" font-size="9" fill="#047857">每日系统直接导出</text>
+                <text x="80" y="102" text-anchor="middle" font-size="8.5" fill="#64748b">日均发生高频变动</text>
+              </g>
+            </g>
+
+            <path class="svg-flow" data-flow="daily" d="M 80 110 L 80 138" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#mg)"/>
+
+            <g class="svg-node" data-node="std_process">
+              <rect class="node-box" x="18" y="142" width="124" height="72" rx="8" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.4"/>
+              <g class="i18n-en">
+                <text x="80" y="167" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">Standardized</text>
+                <text x="80" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">Daily Process</text>
+                <text x="80" y="200" text-anchor="middle" font-size="8.8" fill="#2563eb">Alteryx (~5m/day)</text>
+              </g>
+              <g class="i18n-zh">
+                <text x="80" y="167" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">标准化每日清洗</text>
+                <text x="80" y="182" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e3a8a">自动流程</text>
+                <text x="80" y="200" text-anchor="middle" font-size="8.8" fill="#2563eb">Alteryx（约 5 分钟/天）</text>
+              </g>
+            </g>
+
+            <g class="svg-node" data-node="el_manual">
+              <rect class="node-box" x="18" y="336" width="124" height="94" rx="8" fill="#fffbeb" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="4 3"/>
+              <g class="i18n-en">
+                <text x="80" y="362" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">EL System Data</text>
+                <text x="80" y="380" text-anchor="middle" font-size="9" fill="#b45309">Low-volume · Manual</text>
+                <text x="80" y="396" text-anchor="middle" font-size="8.8" fill="#78350f">Direct structured entry</text>
+                <text x="80" y="411" text-anchor="middle" font-size="8.8" fill="#78350f">into 5-layer model</text>
+              </g>
+              <g class="i18n-zh">
+                <text x="80" y="362" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">EL 委贷系统数据</text>
+                <text x="80" y="380" text-anchor="middle" font-size="9" fill="#b45309">低频发生 · 手工直录</text>
+                <text x="80" y="396" text-anchor="middle" font-size="8.8" fill="#78350f">按统一字段规矩直接</text>
+                <text x="80" y="411" text-anchor="middle" font-size="8.8" fill="#78350f">填入五层模型</text>
+              </g>
+            </g>
+
+            <!-- Zone 2: 5-Layer Model + Join Table -->
+            <rect x="176" y="10" width="296" height="440" rx="12" fill="#f8fafc" stroke="#6ee7b7" stroke-width="1.3"/>
+            <text class="i18n-en" x="190" y="30" font-size="9.5" font-weight="700" fill="#065f46" letter-spacing="0.8">2. UNIFIED 5-LAYER MODEL (EXCEL SSOT)</text>
+            <text class="i18n-zh" x="190" y="30" font-size="9.5" font-weight="700" fill="#065f46" letter-spacing="0.5">2. 统一五层模型（EXCEL 单一事实源）</text>
+
+            <g class="svg-node selected" data-node="five_layers">
+              <rect class="node-box" x="190" y="46" width="136" height="384" rx="9" fill="#ecfdf5" stroke="#34d399" stroke-width="1.5"/>
+              <rect x="200" y="84" width="116" height="48" rx="6" fill="#ffffff" stroke="#a7f3d0"/>
+              <rect x="200" y="144" width="116" height="48" rx="6" fill="#ffffff" stroke="#a7f3d0"/>
+              <rect x="200" y="204" width="116" height="48" rx="6" fill="#ffffff" stroke="#a7f3d0"/>
+              <rect x="200" y="264" width="116" height="48" rx="6" fill="#ffffff" stroke="#a7f3d0"/>
+              <rect x="200" y="324" width="116" height="48" rx="6" fill="#ffffff" stroke="#a7f3d0"/>
+              <g class="i18n-en">
+                <text x="258" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">5 Unified Layers</text>
+                <text x="258" y="105" text-anchor="middle" font-size="10" font-weight="700" fill="#064e3b">1. Corp Customer</text>
+                <text x="258" y="120" text-anchor="middle" font-size="8.5" fill="#047857">Entity · Industry</text>
+                <text x="258" y="165" text-anchor="middle" font-size="10" font-weight="700" fill="#064e3b">2. Loan Contract</text>
+                <text x="258" y="180" text-anchor="middle" font-size="8.5" fill="#047857">Product · Tenor</text>
+                <text x="258" y="225" text-anchor="middle" font-size="10" font-weight="700" fill="#064e3b">3. Loan Note</text>
+                <text x="258" y="240" text-anchor="middle" font-size="8.5" fill="#047857">Balance · Rate</text>
+                <text x="258" y="285" text-anchor="middle" font-size="10" font-weight="700" fill="#064e3b">4. Loan Movement</text>
+                <text x="258" y="300" text-anchor="middle" font-size="8.5" fill="#047857">Repay · Rollover</text>
+                <text x="258" y="345" text-anchor="middle" font-size="10" font-weight="700" fill="#064e3b">5. Guarantee</text>
+                <text x="258" y="360" text-anchor="middle" font-size="8.5" fill="#047857">Collateral · Cover</text>
+                <text x="258" y="404" text-anchor="middle" font-size="8.8" font-weight="600" fill="#047857">OD &amp; EL Share Same</text>
+                <text x="258" y="417" text-anchor="middle" font-size="8.8" font-weight="600" fill="#047857">Structure (No Silos)</text>
+              </g>
+              <g class="i18n-zh">
+                <text x="258" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">5 层统一数据结构</text>
+                <text x="258" y="105" text-anchor="middle" font-size="10" font-weight="700" fill="#064e3b">1. 企业客户层</text>
+                <text x="258" y="120" text-anchor="middle" font-size="8.5" fill="#047857">主体 · 行业规模</text>
+                <text x="258" y="165" text-anchor="middle" font-size="10" font-weight="700" fill="#064e3b">2. 贷款合同层</text>
+                <text x="258" y="180" text-anchor="middle" font-size="8.5" fill="#047857">产品 · 授信期限</text>
+                <text x="258" y="225" text-anchor="middle" font-size="10" font-weight="700" fill="#064e3b">3. 逐笔借据层</text>
+                <text x="258" y="240" text-anchor="middle" font-size="8.5" fill="#047857">余额 · 利率定价</text>
+                <text x="258" y="285" text-anchor="middle" font-size="10" font-weight="700" fill="#064e3b">4. 资金变动层</text>
+                <text x="258" y="300" text-anchor="middle" font-size="8.5" fill="#047857">放款 · 还款展期</text>
+                <text x="258" y="345" text-anchor="middle" font-size="10" font-weight="700" fill="#064e3b">5. 押品担保层</text>
+                <text x="258" y="360" text-anchor="middle" font-size="8.5" fill="#047857">担保方式 · 抵质押</text>
+                <text x="258" y="404" text-anchor="middle" font-size="8.8" font-weight="600" fill="#047857">OD 与 EL 彻底同源</text>
+                <text x="258" y="417" text-anchor="middle" font-size="8.8" font-weight="600" fill="#047857">消灭双轨数据孤岛</text>
+              </g>
+            </g>
+
+            <!-- Flow: std_process -> 5 layers (daily) -->
+            <path class="svg-flow" data-flow="daily" d="M 142 178 L 186 178" fill="none" stroke="#059669" stroke-width="2.1" marker-end="url(#mg)"/>
+
+            <!-- Flow: el_manual -> 5 layers (el) -->
+            <path class="svg-flow" data-flow="el" d="M 142 383 L 186 383" fill="none" stroke="#d97706" stroke-width="2.1" stroke-dasharray="4 3" marker-end="url(#ma)"/>
+
+            <!-- Flow: 5 layers -> Join Table (month) -->
+            <path class="svg-flow" data-flow="month" d="M 326 228 L 348 228" fill="none" stroke="#2563eb" stroke-width="2.1" marker-end="url(#mb)"/>
+
+            <!-- Node: Join Table & Reasonableness Check -->
+            <g class="svg-node" data-node="join_check">
+              <rect class="node-box" x="352" y="138" width="108" height="180" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+              <line x1="364" y1="200" x2="448" y2="200" stroke="#bfdbfe"/>
+              <rect x="362" y="284" width="88" height="22" rx="5" fill="#fff1f2" stroke="#fda4af"/>
+              <g class="i18n-en">
+                <text x="406" y="168" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">Join Table</text>
+                <text x="406" y="184" text-anchor="middle" font-size="9" fill="#2563eb">1 Unified Detail View</text>
+                <text x="406" y="220" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">Reasonableness</text>
+                <text x="406" y="234" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">Check Gate</text>
+                <text x="406" y="254" text-anchor="middle" font-size="8.5" fill="#64748b">vs Raw Systems</text>
+                <text x="406" y="268" text-anchor="middle" font-size="8.5" fill="#64748b">&amp; Team Summaries</text>
+                <text x="406" y="298" text-anchor="middle" font-size="8.5" font-weight="700" fill="#be123c">Fails → Exceptions</text>
+              </g>
+              <g class="i18n-zh">
+                <text x="406" y="168" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">Join 汇总宽表</text>
+                <text x="406" y="184" text-anchor="middle" font-size="9" fill="#2563eb">单一明细视图</text>
+                <text x="406" y="220" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">合理性校验门禁</text>
+                <text x="406" y="234" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0f172a">(自动化前置拦截)</text>
+                <text x="406" y="254" text-anchor="middle" font-size="8.5" fill="#64748b">对标原始核心系统</text>
+                <text x="406" y="268" text-anchor="middle" font-size="8.5" fill="#64748b">与业务团队汇总表</text>
+                <text x="406" y="298" text-anchor="middle" font-size="8.5" font-weight="700" fill="#be123c">不过关 → 输出异常</text>
+              </g>
+            </g>
+
+            <!-- Zone 3: 5 Report Outputs -->
+            <rect x="496" y="10" width="176" height="440" rx="12" fill="#f8fafc" stroke="#7dd3fc" stroke-width="1.3"/>
+            <text class="i18n-en" x="510" y="30" font-size="9.5" font-weight="700" fill="#0369a1" letter-spacing="0.8">3. 5 REPORT BRANCHES</text>
+            <text class="i18n-zh" x="510" y="30" font-size="9.5" font-weight="700" fill="#0369a1" letter-spacing="0.5">3. 五大报表输出分支</text>
+
+            <g class="svg-node" data-node="pboc_reports">
+              <rect class="node-box" x="508" y="46" width="152" height="222" rx="9" fill="#f0f9ff" stroke="#38bdf8" stroke-width="1.4"/>
+              <rect x="520" y="82" width="128" height="46" rx="6" fill="#ffffff" stroke="#bae6fd"/>
+              <rect x="520" y="140" width="128" height="46" rx="6" fill="#ffffff" stroke="#bae6fd"/>
+              <rect x="520" y="198" width="128" height="46" rx="6" fill="#ffffff" stroke="#bae6fd"/>
+              <g class="i18n-en">
+                <text x="584" y="68" text-anchor="middle" font-size="11" font-weight="700" fill="#0c4a6e">PBOC Reports (3)</text>
+                <text x="584" y="103" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">PBOC Daily</text>
+                <text x="584" y="118" text-anchor="middle" font-size="8.5" fill="#64748b">Daily trigger</text>
+                <text x="584" y="161" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">PBOC Monthly</text>
+                <text x="584" y="176" text-anchor="middle" font-size="8.5" fill="#64748b">30-min close + WP</text>
+                <text x="584" y="219" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">PBOC Quarterly</text>
+                <text x="584" y="234" text-anchor="middle" font-size="8.5" fill="#64748b">Same single engine</text>
+              </g>
+              <g class="i18n-zh">
+                <text x="584" y="68" text-anchor="middle" font-size="11" font-weight="700" fill="#0c4a6e">人行 PBOC 报表 (3)</text>
+                <text x="584" y="103" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">人行日报</text>
+                <text x="584" y="118" text-anchor="middle" font-size="8.5" fill="#64748b">每日触发自动生成</text>
+                <text x="584" y="161" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">人行月报</text>
+                <text x="584" y="176" text-anchor="middle" font-size="8.5" fill="#64748b">30 分钟出表 + 底稿</text>
+                <text x="584" y="219" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">人行季报</text>
+                <text x="584" y="234" text-anchor="middle" font-size="8.5" fill="#64748b">复用同一引擎直出</text>
+              </g>
+            </g>
+
+            <g class="svg-node" data-node="nfra_reports">
+              <rect class="node-box" x="508" y="284" width="152" height="146" rx="9" fill="#f0f9ff" stroke="#38bdf8" stroke-width="1.4"/>
+              <rect x="520" y="318" width="128" height="44" rx="6" fill="#ffffff" stroke="#bae6fd"/>
+              <rect x="520" y="372" width="128" height="44" rx="6" fill="#ffffff" stroke="#bae6fd"/>
+              <g class="i18n-en">
+                <text x="584" y="306" text-anchor="middle" font-size="11" font-weight="700" fill="#0c4a6e">NFRA Reports (2)</text>
+                <text x="584" y="338" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">NFRA Monthly</text>
+                <text x="584" y="352" text-anchor="middle" font-size="8.5" fill="#64748b">Container branch</text>
+                <text x="584" y="392" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">NFRA Quarterly</text>
+                <text x="584" y="406" text-anchor="middle" font-size="8.5" fill="#64748b">Container branch</text>
+              </g>
+              <g class="i18n-zh">
+                <text x="584" y="306" text-anchor="middle" font-size="11" font-weight="700" fill="#0c4a6e">金监 NFRA 报表 (2)</text>
+                <text x="584" y="338" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">金监局月报</text>
+                <text x="584" y="352" text-anchor="middle" font-size="8.5" fill="#64748b">同源汇总分支</text>
+                <text x="584" y="392" text-anchor="middle" font-size="10" font-weight="700" fill="#0369a1">金监局季报</text>
+                <text x="584" y="406" text-anchor="middle" font-size="8.5" fill="#64748b">同源汇总分支</text>
+              </g>
+            </g>
+
+            <!-- Flows: Join Table -> Reports (month) -->
+            <path class="svg-flow" data-flow="month" d="M 460 228 L 484 228 L 484 156 L 504 156" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#mb)"/>
+            <path class="svg-flow" data-flow="month" d="M 484 228 L 484 356 L 504 356" fill="none" stroke="#2563eb" stroke-width="2" marker-end="url(#mb)"/>
+          </svg>
+        </div>
+
+        <div class="trace-banner" id="traceBanner"></div>
+      </div>
+
+      <aside class="inspector" id="nodeInspector" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <!-- ==================== 03. 5-LAYER DATA MODEL EXPLORER ==================== -->
+  <section id="data-model">
+    <div class="section-tag"><span class="num">03</span> <span class="i18n-en">The Unified Structure · 5-Layer Data Model</span><span class="i18n-zh">核心底座 · 5 层统一数据模型</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">OD and EL looked like two messes — until we mapped the <em>shared skeleton</em></span>
+      <span class="i18n-zh">OD 与 EL 看似两套烂账，测绘后发现共用<em>同一副骨架</em></span>
+    </h2>
+    <p class="section-intro">
+      <span class="i18n-en">
+        Click any layer below to inspect its fields and synthetic sample rows — notice how both OD and EL live cleanly side-by-side in the exact same structure, and how adding a new report only adds a downstream branch without touching the model.
+      </span>
+      <span class="i18n-zh">
+        点击左侧任意一层或 Join Table，查看字段关系与模拟脱敏样例——注意 OD 与 EL 如何在同一套表结构里自然共存，所有监管报表只是这张底座的不同视图。
+      </span>
+    </p>
+
+    <div class="model-layout">
+      <div class="picker-group" id="tablePicker">
+        <div class="picker-group-head">
+          <span class="picker-group-title"><span class="i18n-en">5 Layers + Unified View</span><span class="i18n-zh">5 层模型 + 汇总视图</span></span>
+          <span class="picker-badge">Excel SSOT</span>
+        </div>
+        <button class="tbl-btn active" data-table="cust">
+          <span class="tbl-name">1. Corp_Customer</span>
+          <span class="tbl-sub"><span class="i18n-en">Entity PK</span><span class="i18n-zh">企业客户</span></span>
+        </button>
+        <button class="tbl-btn" data-table="contract">
+          <span class="tbl-name">2. Loan_Contract</span>
+          <span class="tbl-sub"><span class="i18n-en">OD &amp; EL Terms</span><span class="i18n-zh">贷款合同</span></span>
+        </button>
+        <button class="tbl-btn" data-table="note">
+          <span class="tbl-name">3. Loan_Note</span>
+          <span class="tbl-sub"><span class="i18n-en">Drawdowns</span><span class="i18n-zh">借据明细</span></span>
+        </button>
+        <button class="tbl-btn" data-table="movement">
+          <span class="tbl-name">4. Loan_Movement</span>
+          <span class="tbl-sub"><span class="i18n-en">Changes</span><span class="i18n-zh">变动记录</span></span>
+        </button>
+        <button class="tbl-btn" data-table="guarantee">
+          <span class="tbl-name">5. Guarantee</span>
+          <span class="tbl-sub"><span class="i18n-en">Collateral</span><span class="i18n-zh">担保合同</span></span>
+        </button>
+        <button class="tbl-btn" data-table="join_table">
+          <span class="tbl-name">→ Join_Table</span>
+          <span class="tbl-sub"><span class="i18n-en">1 Reporting View</span><span class="i18n-zh">统一报送宽表</span></span>
+        </button>
+      </div>
+
+      <div class="model-detail" id="modelDetail" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 04. METHODOLOGY & TRADE-OFFS ==================== -->
+  <section id="methodology">
+    <div class="section-tag"><span class="num">04</span> <span class="i18n-en">Methodology &amp; Engineering Trade-offs</span><span class="i18n-zh">方法论与关键权衡</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">Map first. Clean daily. <em>Automate last.</em></span>
+      <span class="i18n-zh">先测绘、再建模、日清洁、<em>最后自动化</em></span>
+    </h2>
+    <p class="section-intro">
+      <span class="i18n-en">
+        When inheriting a broken process, the worst instinct is opening an automation tool on Day 1. Automating an undocumented mess just produces faster undocumented errors.
+      </span>
+      <span class="i18n-zh">
+        接手烂流程时最危险的冲动，就是第一天就打开工具写自动化。把没理顺的流程自动化，只会更快地生产垃圾数据。
+      </span>
+    </p>
+
+    <div class="steps" id="fourSteps">
+      <div class="step open" onclick="toggleStep(this)">
+        <div class="step-header">
+          <span class="step-num">01</span>
+          <span class="step-title-text">
+            <span class="i18n-en">Map the data before touching any tool</span>
+            <span class="i18n-zh">动工具之前，先花两周只画“数据地图”</span>
+          </span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <span class="i18n-en">
+            The first weeks produced only a document — zero workflows built. By mapping what every field actually represented across dozens of undocumented spreadsheets, I discovered OD and EL shared the exact same 5-layer business structure.
+          </span>
+          <span class="i18n-zh">
+            前两周一行自动化都没写，只产出了一份完整的数据地图。把几十张毫无文档的 Excel 彻底拆解后，发现 OD 和 EL 底层其实共用完全相同的 5 层结构，之前的复杂全是被历史手工切碎造成的。
+          </span>
+          <div class="step-lesson">
+            <span class="i18n-en">Lesson: Inherited processes carry inherited assumptions. The first deliverable is a map, not a fix.</span>
+            <span class="i18n-zh">沉淀：接手旧流程时，第一个交付物永远是地图，而不是补丁。</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-header">
+          <span class="step-num">02</span>
+          <span class="step-title-text">
+            <span class="i18n-en">Build the 5-layer model as a Single Source of Truth</span>
+            <span class="i18n-zh">搭建 5 层单一真相源（SSOT），与监管口径解耦</span>
+          </span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <span class="i18n-en">
+            The model only knows about business reality: customers, contracts, notes, movements, guarantees. Regulatory logic lives exclusively in the downstream Alteryx routing and calculation branches.
+          </span>
+          <span class="i18n-zh">
+            数据模型只关心客观业务事实（客户、合同、借据、变动、担保），不关心监管怎么报；监管差异全部留给下游 Alteryx 分支处理。
+          </span>
+          <div class="step-lesson">
+            <span class="i18n-en">Lesson: A data model answers one question — what is the data actually about? Everything else is derived.</span>
+            <span class="i18n-zh">沉淀：数据模型只回答“业务事实是什么”，一切报表都是它的衍生视图。</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-header">
+          <span class="step-num">03</span>
+          <span class="step-title-text">
+            <span class="i18n-en">Close the data every day, not every month</span>
+            <span class="i18n-zh">按天关账，而不是按月救火</span>
+          </span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <span class="i18n-en">
+            OD generates daily activity, so the daily workflow ran every morning (~5 min): download, clean, validate, sync, flag same-day anomalies while the transaction was 24 hours old and context was fresh.
+          </span>
+          <span class="i18n-zh">
+            OD 每天都在产生新交易，因此每天早上花 5 分钟完成下载、清洗、校验、入库。任何异常在发生后 24 小时内当场暴露、记忆最新鲜、零截止压力。
+          </span>
+          <div class="step-lesson">
+            <span class="i18n-en">Lesson: Daily hygiene doesn't add work — it moves work away from the deadline.</span>
+            <span class="i18n-zh">沉淀：每日清洁没有增加工作量，只是把工作从高压截止日移到了平时。</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="step" onclick="toggleStep(this)">
+        <div class="step-header">
+          <span class="step-num">04</span>
+          <span class="step-title-text">
+            <span class="i18n-en">Automate only what is already clean</span>
+            <span class="i18n-zh">只自动化已经干净的流程</span>
+          </span>
+          <span class="step-chevron">▼</span>
+        </div>
+        <div class="step-body">
+          <span class="i18n-en">
+            The monthly/quarterly Alteryx trigger was built last. Because every day's data had already been validated incrementally, the monthly trigger simply joins, runs reasonableness checks, routes to 5 report branches, and exits in 30 minutes.
+          </span>
+          <span class="i18n-zh">
+            月报/季报自动化最后才写。因为整月数据早已被逐日洗净，月底只需一键触发关联、校验、分流 5 条报表支路，30 分钟即可输出报送文件与底稿。
+          </span>
+          <div class="step-lesson">
+            <span class="i18n-en">Lesson: The monthly close takes 30 minutes because 22 days of daily hygiene happened before it.</span>
+            <span class="i18n-zh">沉淀：月底 30 分钟交卷的秘密，是前面 22 个工作日的滴水穿石。</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="font-family:var(--font-display); font-size:1.3rem; font-weight:700; color:var(--heading); margin-bottom:16px;">
+      <span class="i18n-en">5 Pragmatic Engineering Decisions (Turning COVID constraints into design choices)</span>
+      <span class="i18n-zh">5 个务实架构决策（把零 IT 约束转化为清晰设计）</span>
+    </h3>
+
+    <div class="decisions">
+      <div class="decision">
+        <div class="decision-q"><span class="i18n-en">Storage · Right-Sizing</span><span class="i18n-zh">存储选型 · 适度工程</span></div>
+        <div class="decision-choice"><span class="i18n-en">Structured Excel over a Database</span><span class="i18n-zh">用结构化 Excel，而非强行上数据库</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">OD and EL hold hundreds of records, not millions. A structured 5-sheet Excel model needed zero IT provisioning and let finance users read, audit, and amend records directly.</span>
+          <span class="i18n-zh">OD/EL 数据量是几百条而非几百万条。结构化 Excel 零 IT 依赖，财务同事直接就能打开看、审计和修正，远比过度设计数据库更务实。</span>
+        </div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-q"><span class="i18n-en">Pragmatism · Unblocking</span><span class="i18n-zh">务实破局 · 不被上游卡死</span></div>
+        <div class="decision-choice"><span class="i18n-en">Accept EL Manual Entry (Structured)</span><span class="i18n-zh">接受 EL 人工录入，但强制纳入结构</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">EL had no automated export and IT was paralysed by COVID. Because EL volume was tiny, entering it manually straight into the 5-layer model made it 100% identical to OD for all downstream automation.</span>
+          <span class="i18n-zh">EL 上游无接口且 IT 停摆，但交易量极低。手工并不等于混乱——只要按 5 层结构录入，进入模型后下游自动化完全一视同仁。</span>
+        </div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-q"><span class="i18n-en">Cadence · Feedback Speed</span><span class="i18n-zh">处理频次 · 溯源成本</span></div>
+        <div class="decision-choice"><span class="i18n-en">Daily Processing over Weekly Batch</span><span class="i18n-zh">选每日处理，放弃每周汇总</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">Tracing a discrepancy in a 1-day-old transaction takes 2 minutes. Tracing a 4-day-old discrepancy buried inside a batch of 40 transactions takes hours.</span>
+          <span class="i18n-zh">排查一笔昨天刚发生的异常只需 2 分钟；排查四天前混在 40 笔交易里的异常则要花几个小时。</span>
+        </div>
+      </div>
+
+      <div class="decision">
+        <div class="decision-q"><span class="i18n-en">Tooling · Readability</span><span class="i18n-zh">工具选型 · 可读性</span></div>
+        <div class="decision-choice"><span class="i18n-en">Single Modular Alteryx Flow over Python</span><span class="i18n-zh">单一大画布模块化 Alteryx，而非手写脚本</span></div>
+        <div class="decision-why">
+          <span class="i18n-en">One workflow with independent containers (one for checks, one per report branch) meant any error traced straight to its container, and adding a new report meant adding one branch with zero model changes.</span>
+          <span class="i18n-zh">用独立容器隔离开校验与各报表分支，报错一眼定位；新增一张报表只需新增一条支路，底表模型完全不动。</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 05. OUTCOMES & HANDOVER REVELATION ==================== -->
+  <section id="outcomes">
+    <div class="section-tag"><span class="num">05</span> <span class="i18n-en">Outcomes &amp; What the Handover Revealed</span><span class="i18n-zh">落地成果与“离职交接”带来的顿悟</span></div>
+    <h2 class="section-title">
+      <span class="i18n-en">The system worked — and then <em>leaving</em> taught me the biggest lesson</span>
+      <span class="i18n-zh">系统完美跑起来了，但<em>离职交接</em>给了我最重要的一课</span>
+    </h2>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-value">30<span class="unit"> min</span></div>
+        <div class="metric-label"><span class="i18n-en">Month-end close (down from 6 days)</span><span class="i18n-zh">月底关账耗时（原 6 天）</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">~5<span class="unit"> min</span></div>
+        <div class="metric-label"><span class="i18n-en">Daily processing per working day</span><span class="i18n-zh">每个工作日日常清洗耗时</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">5</div>
+        <div class="metric-label"><span class="i18n-en">Report types automated (NFRA &amp; PBOC)</span><span class="i18n-zh">自动化覆盖 5 类监管报表</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">5</div>
+        <div class="metric-label"><span class="i18n-en">Unified data model layers</span><span class="i18n-zh">统一 5 层数据模型</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">0</div>
+        <div class="metric-label"><span class="i18n-en">IT resources required</span><span class="i18n-zh">所需 IT 开发资源</span></div>
+      </div>
+      <div class="metric">
+        <div class="metric-value">0</div>
+        <div class="metric-label"><span class="i18n-en">Month-end surprises over 13 months</span><span class="i18n-zh">13 个月内月底突发错数</span></div>
+      </div>
+    </div>
+
+    <p>
+      <span class="i18n-en">
+        Beyond the headline speed gain, the checker's role transformed completely: instead of hunting for hidden errors inside a 6-day manual pile, they reviewed a clean working paper generated from an incrementally validated model. <strong>Review became confirmation rather than discovery.</strong>
+      </span>
+      <span class="i18n-zh">
+        除了肉眼可见的提速，复核员（Checker）的工作性质也彻底改变：过去是在 6 天的手工泥潭里大海捞针找错，如今是核验一份早已逐日校验干净的底稿——<strong>复核从“排雷”变成了“确认”。</strong>
+      </span>
+    </p>
+
+    <!-- The Honest Handover Lesson -->
+    <div class="revelation-box">
+      <div class="rev-tag"><span class="i18n-en">The Turning Point · Why Project CRRA Exists</span><span class="i18n-zh">关键转折 · 为什么会有后来的 CRRA</span></div>
+      <div class="rev-title">
+        <span class="i18n-en">Automation without capability transfer is just a dependency with a lower headcount</span>
+        <span class="i18n-zh">没有能力转移的自动化，只是“省了人手的单点依赖”</span>
+      </div>
+      <p>
+        <span class="i18n-en">
+          When I eventually left and handed the system over, an unexpected design gap surfaced. My colleagues could <strong>run</strong> the daily workflow and monthly trigger fluently — but the moment an upstream format changed or a new reporting dimension arrived, they were stuck. I had built the system to outlast me operationally, but I hadn't designed it to be <em>understood and evolved</em> by the people who inherited it.
+        </span>
+        <span class="i18n-zh">
+          后来我离职交接时，暴露出了一个我当时没设计到的硬伤：接手的同事可以极其流利地<strong>运行</strong>每日流程和月底按钮，可一旦上游文件格式微调、或者监管新增一个维度，他们就卡住了。我把系统建得足够健壮，却没有把它设计得足够让接班人“读懂并演进”。
+        </span>
+      </p>
+
+      <div class="rev-compare">
+        <div class="rev-card op">
+          <div class="rev-card-k"><span class="i18n-en">Operation (What OD/EL Achieved)</span><span class="i18n-zh">会操作（OD/EL 达到的阶段）</span></div>
+          <div class="rev-card-t"><span class="i18n-en">Following a procedure</span><span class="i18n-zh">按步骤点按钮跑通</span></div>
+          <p class="rev-card-p">
+            <span class="i18n-en">Works smoothly as long as inputs never change — creates a hidden dependency the day something breaks or evolves.</span>
+            <span class="i18n-zh">只要上游不变就丝滑运转，但一旦环境变化就会卡壳，本质仍是隐性依赖。</span>
+          </p>
+        </div>
+        <div class="rev-card own">
+          <div class="rev-card-k"><span class="i18n-en">Ownership (What Shaped CRRA Next)</span><span class="i18n-zh">真拥有（催生了下一代 CRRA）</span></div>
+          <div class="rev-card-t"><span class="i18n-en">Understanding the "why" to adapt</span><span class="i18n-zh">懂底层逻辑、敢自己改</span></div>
+          <p class="rev-card-p">
+            <span class="i18n-en">Requires documentation explaining *why* (not just *what*), transparent tooling, and handover training aimed at true team ownership.</span>
+            <span class="i18n-zh">需要写清“为什么”的文档、业务可读的白盒工具，以及以独立演进为目标的实战赋能。</span>
+          </p>
+        </div>
+      </div>
+
+      <p style="font-weight:600; color:var(--heading);">
+        <span class="i18n-en">That single gap became the central design constraint of my next project — CRRA — which scaled to 900+ reports, achieved zero handover disruption, and even survived the retirement of its underlying platform.</span>
+        <span class="i18n-zh">正是这次反思，成为了我下一个项目 <strong>CRRA</strong> 的核心设计底线——最终在 900+ 报表的规模上实现零交接中断，甚至在底层软件退役后依然延续运转。</span>
+      </p>
+    </div>
+
+    <!-- Companion Case Study & Repo Footer -->
+    <div class="cta-grid">
+      <div class="cta-box">
+        <div>
+          <div class="cta-title">
+            <span class="i18n-en">Companion Case Study: The Sequel</span>
+            <span class="i18n-zh">姊妹实战案例：下一章演进</span>
+          </div>
+          <div class="cta-desc">
+            <span class="i18n-en">See how the handover lesson from OD/EL shaped CRRA from Day 1 (900+ reports, 3+6 model), or return to the 5-act visual story page.</span>
+            <span class="i18n-zh">查看 OD/EL 的交接反思如何从第一天起融入 CRRA（900+ 报表、3+6 模型），或返回 5 幕故事总览页。</span>
+          </div>
+        </div>
+        <div class="cta-actions">
+          <a href="https://jonathanzhuxh.github.io/projects/crra/" class="cta-btn">
+            <span class="i18n-en">Next Case Study: CRRA →</span><span class="i18n-zh">下一实战：CRRA →</span>
+          </a>
+          <a href="./" class="cta-btn secondary">
+            <span class="i18n-en">Back to Story Page</span><span class="i18n-zh">返回故事页</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="cta-box">
+        <div>
+          <div class="cta-title">
+            <span class="i18n-en">Source Repository</span>
+            <span class="i18n-zh">GitHub 源码仓库</span>
+          </div>
+          <div class="cta-desc">
+            <span class="i18n-en">Inspect the interactive bilingual case study source code and version history on GitHub.</span>
+            <span class="i18n-zh">在 GitHub 仓库中查看本双语交互式案例站点的源码与版本演进记录。</span>
+          </div>
+        </div>
+        <div class="cta-actions">
+          <a href="https://github.com/jonathanzhuxh/jonathanzhuxh.github.io/tree/main/projects/odel" target="_blank" rel="noopener noreferrer" class="cta-btn secondary">
+            <span class="i18n-en">View ODEL on GitHub →</span><span class="i18n-zh">前往 ODEL 仓库 →</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <a href="https://jonathanzhuxh.github.io/">← Jonathan Zhu</a> &nbsp;·&nbsp; Singapore
+</footer>
+
+<script>
+  // ==================== DATA DEFINITIONS (EN + ZH) ====================
+  const BA_DATA = {
+    close: {
+      before: {
+        pill: { en: 'Before · Legacy Chaos', zh: '改造前 · 无文档烂摊子' },
+        time: { en: '6 Days of Scramble', zh: '月底 6 天高压救火' },
+        steps: {
+          en: [
+            'Predecessor left with zero SOP and zero data dictionary; OD and EL live in unrelated manual spreadsheets.',
+            'Nobody cleans or reconciles data during the month — 22 working days of anomalies silently accumulate.',
+            'Month-end arrives: 6 days of hunting source files, manual cleaning, and reconciling against other teams.',
+            'Submission files assembled by slightly different manual steps each cycle under severe deadline stress.'
+          ],
+          zh: [
+            '前任离职无任何 SOP 与数据字典，OD 与 EL 散落在互不关联的手工 Excel 中。',
+            '平时 22 个工作日无人清洗核对，所有数据错漏在暗处默默累积。',
+            '月底一到，连续 6 天四处找源数据、手工清洗、和其他团队反复扯皮对账。',
+            '每期靠不稳定的手工步骤硬凑出报送文件，截止前夕精神高度紧绷。'
+          ]
+        },
+        verdict: {
+          en: 'Result: The process wasn\'t designed — it was survived.',
+          zh: '结果：这套流程根本不是“设计”出来的，而是硬扛过来的。'
+        }
+      },
+      after: {
+        pill: { en: 'After · Daily Hygiene', zh: '改造后 · 每日清洁体系' },
+        time: { en: '30 Min Close (~5m/day)', zh: '月底 30 分钟（日均 5 分钟）' },
+        steps: {
+          en: [
+            'Every working morning (~5 min): download OD file, run Alteryx daily workflow, validate & sync to 5-layer model.',
+            'Low-volume EL transactions are entered directly into the exact same 5-layer structure when they occur.',
+            'Any anomaly surfaces within 24 hours — while the transaction is fresh and there is zero deadline pressure.',
+            'Month-end trigger fires on already-clean data: joins 5 layers, runs reasonableness checks, outputs 5 reports in 30 min.'
+          ],
+          zh: [
+            '每个工作日早上花 ~5 分钟：下载 OD 文件 → 跑 Alteryx 日清流 → 校验并同步至 5 层模型。',
+            '低频 EL 交易发生时，直接按同一 5 层结构录入，天然与 OD 同源。',
+            '任何数据异常在 24 小时内当场拦截，交易记忆最新鲜、毫无截止压力。',
+            '月底一键触发月报流：关联 5 层、执行合理性校验、分流产出 5 类报表与底稿，30 分钟收工。'
+          ]
+        },
+        verdict: {
+          en: 'Result: 0 month-end surprises across 13 consecutive months.',
+          zh: '结果：连续 13 个月，月底突发错数为 0。'
+        }
+      }
+    },
+    anomaly: {
+      before: {
+        pill: { en: 'Before · Caught at Month-End', zh: '改造前 · 月底才爆雷' },
+        time: { en: 'Weeks-Old Context', zh: '几周前的旧账难查' },
+        steps: {
+          en: [
+            'A broken customer code or missing rate happens on Day 4 of the month — nobody notices.',
+            'On Day 26 during month-end close, the summary fails to tie out by millions.',
+            'Tracing a 3-week-old transaction buried among dozens of changes takes hours of emails.',
+            'Submission window is already open — forced into hasty workarounds instead of root-cause fixes.'
+          ],
+          zh: [
+            '月初第 4 天出现一笔客户编码或利率错误，但根本没人看。',
+            '直到月底第 26 天关账汇总时，才发现总额对不上几百万。',
+            '要在几十笔变动里倒查三周前的旧交易，发无数封邮件确认。',
+            '报送窗口已近关闭，根本没时间查根因，只能临时打补丁糊弄过关。'
+          ]
+        },
+        verdict: {
+          en: 'Result: Maximum investigation cost at the worst possible moment.',
+          zh: '结果：在最没时间的时刻，付出最高的排查成本。'
+        }
+      },
+      after: {
+        pill: { en: 'After · Caught Same Day', zh: '改造后 · 当天 24 小时内拦截' },
+        time: { en: '1-Day-Old Context', zh: '隔日溯源 2 分钟搞定' },
+        steps: {
+          en: [
+            'Morning OD Alteryx workflow validates yesterday\'s movement against the 5-layer model.',
+            'Discrepancy flags immediately in the exception list — only 1 day of transactions to inspect.',
+            'Context is fresh; operations team confirms and resolves it the very same afternoon.',
+            'By month-end, the issue was solved three weeks ago and never touches the submission window.'
+          ],
+          zh: [
+            '次日早上的 OD Alteryx 流程自动用 5 层模型校验昨日新增变动。',
+            '异常记录当场进入异常清单，只需看昨天一天的交易，一目了然。',
+            '业务同事记忆清晰，当天下午即可确认修复，零扯皮。',
+            '等到月底真正报送时，这个问题三周前就已彻底解决，根本不会出现在月底。'
+          ]
+        },
+        verdict: {
+          en: 'Result: Problems get fixed before they ever become crises.',
+          zh: '结果：所有隐患在变成危机之前就已被悄悄化解。'
+        }
+      }
+    },
+    checker: {
+      before: {
+        pill: { en: 'Before · Error Hunting', zh: '改造前 · 大海捞针排雷' },
+        time: { en: 'Low Confidence Review', zh: '高风险盲审' },
+        steps: {
+          en: [
+            'Checker receives massive, manually stitched spreadsheets late in the reporting window.',
+            'No consistent working paper or lineage linking summary figures back to individual loan notes.',
+            'Checker has to spot-check formulas manually, hoping no copy-paste error slipped through.'
+          ],
+          zh: [
+            '复核员在临近截止时才收到一堆庞大且手工拼凑的表格。',
+            '没有统一底稿，无法把汇总报表数字追溯回具体某笔借据。',
+            '复核员只能人工抽查公式，提心吊胆地祈祷没有复制粘贴错行。'
+          ]
+        },
+        verdict: {
+          en: 'Result: Review was stressful error-discovery under time pressure.',
+          zh: '结果：复核是一场高压之下的痛苦排雷。'
+        }
+      },
+      after: {
+        pill: { en: 'After · Clean Confirmation', zh: '改造后 · 从容核验确认' },
+        time: { en: 'Auditable Working Paper', zh: '全链路可溯底稿' },
+        steps: {
+          en: [
+            'Monthly trigger outputs both the submission file and a standardised working paper from the Join Table.',
+            'Every number ties back cleanly to raw source feeds and other teams\' summaries via reasonableness checks.',
+            'Checker reviews a pre-validated output with full drill-down visibility.'
+          ],
+          zh: [
+            '月底触发器同步产出报送文件与基于 Join Table 的标准复核底稿。',
+            '每个合计数都已自动完成与上游原表及其他团队汇总表的合理性勾稽。',
+            '复核员面对的是一份早已逐日洗净、随时可下钻到借据的清晰成果。'
+          ]
+        },
+        verdict: {
+          en: 'Result: Review shifted from error discovery to calm confirmation.',
+          zh: '结果：复核工作彻底从“找错”转变为“确认”。'
+        }
+      }
+    }
+  };
+
+  const TRACE_INFO = {
+    all: {
+      cls: '',
+      en: 'Showing the complete ODEL architecture: Dual feeds (Daily OD + Structured Manual EL) converging into a unified 5-layer Excel data model, joined and validated in one modular Alteryx workflow to produce 5 regulatory reports.',
+      zh: '当前为 ODEL 全景架构：左侧两条迥异数据源（高频每日 OD + 低频结构化手工 EL）汇入中间统一 5 层模型，再经由单一模块化 Alteryx 引擎关联、校验并分流产出 5 类监管报表。'
+    },
+    daily: {
+      cls: 'mode-daily',
+      en: 'Daily OD Hygiene Flow (~5 min/working day): Download OD Raw Data → run Alteryx Standardized Daily Process → validate & sync into the 5-layer model → resolve any anomaly the very same day.',
+      zh: '每日 OD 清洁链路（每工作日 ~5 分钟）：下载 OD 原表 → 运行 Alteryx 标准化日清流 → 校验并同步至 5 层模型 → 当日异常当日闭环。'
+    },
+    el: {
+      cls: 'mode-el',
+      en: 'EL Structured Manual Entry: Because EL has low volume and no automated system export (and IT was paralysed by COVID), EL records are entered manually straight into the 5-layer model — making them 100% identical to OD downstream.',
+      zh: 'EL 结构化手工录入：因 EL 交易频次极低且上游无导出接口（疫情期无 IT 支持），发生交易时直接按标准结构录入 5 层模型——进入模型后下游自动化完全一视同仁。'
+    },
+    month: {
+      cls: 'mode-month',
+      en: 'Month-End 30-Min Trigger: Join all 5 pre-cleaned layers into one Join Table → pass Reasonableness Check (vs raw feeds & other teams) → route by report scope → output all 5 PBOC & NFRA reports + working papers.',
+      zh: '月底 30 分钟一键出表：将早已洗净的 5 层表合并为唯一 Join Table → 通过与原表及其他团队的合理性校验门禁 → 按报送范围分流 → 自动输出 5 类央行与金管总局报表及底稿。'
+    }
+  };
+
+  const NODE_DATA = {
+    od_raw: {
+      tag: { en: 'Feed 1 · High Frequency', zh: '数据源 1 · 高频变动' },
+      title: { en: 'OD Raw Data (Daily System Download)', zh: 'OD 原始数据（每日系统下载）' },
+      plain: {
+        en: 'Overdraft accounts move almost every working day. Each morning, a structured raw file is downloaded from the bank\'s internal system as the starting point for daily hygiene.',
+        zh: '企业透支额度几乎每天都有余额变动。每个工作日早上从银行内部系统下载这份结构化原表，作为每日清洁的起点。'
+      },
+      deep: {
+        en: 'Consistent enough in format to be processed programmatically. Downloading and processing it daily ensures the lag between a transaction occurring and being validated is strictly 1 working day.',
+        zh: '格式相对稳定，适合自动化处理。坚持按日拉取与校验，将“交易发生”到“发现异常”的延迟严格控制在 1 个工作日内。'
+      },
+      snippetLabel: { en: 'Daily Schedule', zh: '每日节奏' },
+      snippet: `CADENCE: Every working morning (~5 min total)\nSOURCE:  Internal OD System Structured Export\nTARGET:  Alteryx Standardized Daily Process`
+    },
+    std_process: {
+      tag: { en: 'Alteryx · Daily Hygiene', zh: 'Alteryx · 每日清洗流' },
+      title: { en: 'Standardized Data Process (Daily OD Workflow)', zh: '标准化日清流程（Alteryx）' },
+      plain: {
+        en: 'The 5-minute daily washing machine: automatically cleans yesterday\'s overdraft file, checks for conflicts against the 5-layer model, syncs clean records, and flags any weird items for same-day review.',
+        zh: '每天 5 分钟的“全自动洗衣机”：自动清洗昨日透支数据、与 5 层模型核对冲突、同步干净记录，并把极少数异常标出来当天处理。'
+      },
+      deep: {
+        en: 'Handles ingestion, cleaning, conflict resolution across the 5 layers, daily PBOC calculation, and exception flagging. Because every working day is cleaned incrementally, zero data debt reaches month-end.',
+        zh: '承接读取、标准化清洗、5 层状态冲突解决、央行日报计算与异常标出。因为每个工作日都在增量销账，月底几乎没有任何积压错漏。'
+      },
+      snippetLabel: { en: '5-Step Daily Cycle', zh: '每日五步闭环' },
+      snippet: `1. Download OD raw file\n2. Run Alteryx daily workflow\n3. Validate against 5-layer model\n4. Sync clean state to Excel SSOT\n5. Flag anomalies for same-day fix`
+    },
+    el_manual: {
+      tag: { en: 'Feed 2 · Pragmatic Constraint', zh: '数据源 2 · 务实约束处理' },
+      title: { en: 'EL System Data (Structured Manual Entry)', zh: 'EL 委贷数据（结构化手工录入）' },
+      plain: {
+        en: 'Entrusted loans happen rarely, and the bank\'s EL system had no automated export (with IT locked down by COVID). Instead of stalling the whole project, EL deals are typed once into the clean 5-layer table — and everything downstream runs automatically.',
+        zh: '委托贷款极少发生，且上游系统没有自动导出接口（疫情期也没 IT 帮改）。与其干等 IT 卡死整个项目，不如在发生交易时按规范手工录入一次到 5 层模型，下游全部自动接管。'
+      },
+      deep: {
+        en: 'Key principle: manual entry ≠ unstructured entry. Separating "how data arrives" from "how data is structured" let the automation treat EL records identically to OD records with zero IT dependency.',
+        zh: '关键区分：手工录入 ≠ 杂乱无章。把“数据怎么进来”和“数据怎么组织”拆开后，EL 进入 5 层模型即与 OD 完全同源，彻底绕开了零 IT 瓶颈。'
+      },
+      snippetLabel: { en: 'Design Principle', zh: '设计原则' },
+      snippet: `IF product == 'EL' (low volume, no API):\n  Manual Entry -> Direct into 5-Layer Model\n  Downstream Reports -> 100% Automated (Same as OD)`
+    },
+    five_layers: {
+      tag: { en: 'Core Architecture · SSOT', zh: '核心底座 · 单一真相源' },
+      title: { en: 'Unified 5-Layer Data Model (Excel)', zh: '统一 5 层数据模型（Excel SSOT）' },
+      plain: {
+        en: 'Five neatly organised tables — Customers, Contracts, Loan Notes, Movements, and Guarantees — that describe the real business. Both OD and EL live here together, completely free of confusing regulatory jargon.',
+        zh: '五张清晰的表——客户、合同、借据、变动、担保——只记录客观业务真相。OD 和 EL 共用同一套结构，彻底告别过去几十张各玩各的散乱 Excel。'
+      },
+      deep: {
+        en: 'Built in Excel intentionally: total volume is hundreds of records, not millions. Excel provided a transparent, zero-IT data store that finance colleagues could inspect and audit directly. Model never changes when regulators change report formats.',
+        zh: '刻意选用 Excel 承载体：业务量级为几百条而非百万条，无需重型数据库即可实现零 IT、业务完全可读可审计；监管改报表格式时，模型本身纹丝不动。'
+      },
+      snippetLabel: { en: 'Entity Hierarchy', zh: '五层实体层级' },
+      snippet: `Corp_Customer (1) -> Loan_Contract (N) -> Loan_Note (N)\n                                       -> Loan_Movement (N)\n                     Loan_Contract (1) -> Guarantee_Contract (N)`
+    },
+    join_check: {
+      tag: { en: 'Alteryx · Single Engine Gate', zh: 'Alteryx · 合并与校验门禁' },
+      title: { en: 'Join Table + Reasonableness Check', zh: '统一宽表（Join Table）+ 合理性校验' },
+      plain: {
+        en: 'Before generating any report, Alteryx stitches the 5 layers into one complete table and double-checks the totals against raw bank systems and other teams\' summaries. Nothing gets calculated until it passes.',
+        zh: '出任何报表前，Alteryx 先把 5 层表拼成一张完整明细宽表，并与上游原表及其他团队的汇总表核对总额。不通过门禁绝不放行计算。'
+      },
+      deep: {
+        en: 'Because the 5-layer model acts as a dedicated regulatory data pool, the Reasonableness Check ties it back to the wider bank. Failing records route cleanly to an exception list for manual review; passing records route to all 5 report branches.',
+        zh: '由于模型是按监管定义构建的独立数据池，合理性校验负责把它重新锚定回全行总账与其他业务口径；失败记录输出至异常清单人工排查，通过则进入 5 条报表支路。'
+      },
+      snippetLabel: { en: '6-Step Report Engine', zh: '六步出表引擎' },
+      snippet: `1. Join 5 layers -> Join_Table\n2. Reasonableness Check (vs Raw & Team Summaries)\n3. Failed rows -> Exception List (Manual Review)\n4. Route by Report Scope -> 5. Calculate -> 6. Output + WP`
+    },
+    pboc_reports: {
+      tag: { en: 'Outputs · Regulator 1', zh: '输出 · 人民银行（PBOC）' },
+      title: { en: 'PBOC Daily, Monthly & Quarterly Reports', zh: '央行日 / 月 / 季报（3 类）' },
+      plain: {
+        en: 'Three different reporting frequencies for the People\'s Bank of China — all generated automatically from the exact same Join Table, each in its own isolated Alteryx container.',
+        zh: '人民银行要求的日、月、季三类报表，全部从同一张 Join Table 自动派生，各自封装在独立的 Alteryx 容器支路中。'
+      },
+      deep: {
+        en: 'Only the trigger differs between Daily, Monthly, and Quarterly runs. Modular container design ensures any discrepancy traces straight to the specific report branch without affecting other outputs.',
+        zh: '日、月、季报共用同一引擎，仅触发器与过滤范围不同；独立容器化设计确保任何报错可秒级定位到具体分支。'
+      },
+      snippetLabel: { en: 'Modular Branching', zh: '模块化分支' },
+      snippet: `Join_Table -> [Container: PBOC_Daily]\n           -> [Container: PBOC_Monthly + Working Paper]\n           -> [Container: PBOC_Quarterly]`
+    },
+    nfra_reports: {
+      tag: { en: 'Outputs · Regulator 2', zh: '输出 · 金管总局（NFRA）' },
+      title: { en: 'NFRA Monthly & Quarterly Reports', zh: '金管总局月 / 季报（2 类）' },
+      plain: {
+        en: 'Monthly and quarterly submissions for China\'s banking supervisor, built on the same clean data as PBOC so the two regulators never receive contradicting numbers.',
+        zh: '国家金融监督管理总局的月报与季报，与央行共用完全相同的底表数据，从源头杜绝报给两家监管的数字自相矛盾。'
+      },
+      deep: {
+        en: 'Demonstrates the payoff of the 5-layer model: regulatory differences live solely in the routing and calculation containers. Adding a new report means adding one branch — the data model never changes.',
+        zh: '充分体现 5 层模型的复利：所有监管口径差异都只存在于末端的筛选与计算分支。未来新增报表只需加一条支路，底表零改动。'
+      },
+      snippetLabel: { en: 'Extensibility', zh: '零模型改动扩展' },
+      snippet: `Join_Table -> [Container: NFRA_Monthly]\n           -> [Container: NFRA_Quarterly]\n-- Add new report = Add 1 container branch (0 model edits)`
+    }
+  };
+
+  const MODEL_DATA = {
+    cust: {
+      pill: { en: 'Layer 1 · Shared Master', zh: '第 1 层 · 共享客户主表' },
+      cls: '',
+      name: '1. Corporate_Customer',
+      desc: {
+        en: 'One record per corporate legal entity. Stores industry classification, enterprise scale, unified social credit code, and geography — shared identically across both OD and EL.',
+        zh: '一户企业一行记录。存放行业分类、企业规模、统一社会信用代码与注册地区，OD 与 EL 共享同一客户定义。'
+      },
+      why: {
+        en: 'Eliminates duplicate, conflicting customer classifications between OD spreadsheets and EL spreadsheets.',
+        zh: '彻底消除过去 OD 表和 EL 表对同一家客户行业/规模分类互相打架的问题。'
+      },
+      cols: [{ k: 'cust_id', tag: 'PK' }, { k: 'entity_name' }, { k: 'industry' }, { k: 'scale' }, { k: 'region' }],
+      rows: [
+        ['C-201', 'Pacific Logistics (Anon)', 'G5410', 'Large', '310000'],
+        ['C-208', 'Meridian Parts Co. (Anon)', 'C3411', 'Medium', '320500']
+      ]
+    },
+    contract: {
+      pill: { en: 'Layer 2 · Facility Level', zh: '第 2 层 · 贷款合同层' },
+      cls: '',
+      name: '2. Loan_Contract',
+      desc: {
+        en: 'One record per loan arrangement, linked to Corporate_Customer. Captures product type (OD or EL), principal limit, tenor, counterparty, and contractual terms.',
+        zh: '一笔授信或委贷合同一行，关联至企业客户表。记录产品类型（OD 或 EL）、合同本金、期限、交易对手与合同条款。'
+      },
+      why: {
+        en: 'Notice how OD and EL sit cleanly as two rows in the exact same contract schema — differentiated simply by product_type.',
+        zh: '注意 OD 与 EL 在完全相同的合同表里只是 product_type 不同的两行记录，彻底告别两套并行台账。'
+      },
+      cols: [{ k: 'contract_id', tag: 'PK' }, { k: 'cust_id', tag: 'FK' }, { k: 'product_type' }, { k: 'principal_rmb' }, { k: 'tenor' }],
+      rows: [
+        ['CT-OD-09', 'C-201', 'OD (Overdraft)', '20,000,000', '12M Revolving'],
+        ['CT-EL-03', 'C-208', 'EL (Entrusted)', '50,000,000', '36M Fixed']
+      ]
+    },
+    note: {
+      pill: { en: 'Layer 3 · Transaction Level', zh: '第 3 层 · 借据明细层' },
+      cls: '',
+      name: '3. Loan_Note',
+      desc: {
+        en: 'Transaction-level granularity: one record per individual drawdown or active OD utilisation under a contract. Tracks outstanding balance, interest rate, drawdown date, and five-tier classification.',
+        zh: '借据级细粒度：每笔提款或当前透支使用一行，记录最新余额、利率、放款日与五级分类。'
+      },
+      why: {
+        en: 'Both PBOC and NFRA require note-level attributes (rates, 5-tier class). Holding them at this clean grain serves all 5 reports simultaneously.',
+        zh: '央行和金管总局都需要借据级利率与五级分类维度，在此粒度统一维护即可同时满足 5 类报表。'
+      },
+      cols: [{ k: 'note_id', tag: 'PK' }, { k: 'contract_id', tag: 'FK' }, { k: 'balance_rmb' }, { k: 'rate' }, { k: 'five_tier' }],
+      rows: [
+        ['NT-4410', 'CT-OD-09', '6,450,000.00', '3.85%', 'Pass'],
+        ['NT-4492', 'CT-EL-03', '50,000,000.00', '4.20%', 'Pass']
+      ]
+    },
+    movement: {
+      pill: { en: 'Layer 4 · Change Ledger', zh: '第 4 层 · 变动流水层' },
+      cls: '',
+      name: '4. Loan_Movement',
+      desc: {
+        en: 'Captures daily/periodic changes at the note level: drawdowns, repayments, rollovers, and classification changes. Forms the exact basis for monthly & quarterly movement analysis.',
+        zh: '记录借据层面的新增发放、还款、展期与分类调整，是月报和季报异动分析的直接依据。'
+      },
+      why: {
+        en: 'Updated every working day by the OD daily workflow — so movement analysis at month-end is already complete before the trigger runs.',
+        zh: '每日由 OD 日清流增量写入，月底做变动分析时无需回溯比对整月历史文件。'
+      },
+      cols: [{ k: 'move_id', tag: 'PK' }, { k: 'note_id', tag: 'FK' }, { k: 'move_date' }, { k: 'move_type' }, { k: 'delta_rmb' }],
+      rows: [
+        ['MV-9012', 'NT-4410', '2021-08-17', 'OD_Drawdown', '+1,200,000.00'],
+        ['MV-9018', 'NT-4410', '2021-08-18', 'OD_Repayment', '-850,000.00']
+      ]
+    },
+    guarantee: {
+      pill: { en: 'Layer 5 · Collateral', zh: '第 5 层 · 担保合同层' },
+      cls: '',
+      name: '5. Guarantee_Contract',
+      desc: {
+        en: 'Collateral and guarantee arrangements linked to the loan contract. Covers guarantee type, guarantor entity, and coverage amount.',
+        zh: '关联至贷款合同的抵质押与保证担保安排，涵盖担保方式、担保人与担保覆盖金额。'
+      },
+      why: {
+        en: 'Keeping guarantees in a dedicated layer prevents distorting loan balance totals when a single contract has multiple guarantors.',
+        zh: '将担保独立成层，避免一笔合同对应多个担保人时，关联查询把贷款余额重复加总。'
+      },
+      cols: [{ k: 'guar_id', tag: 'PK' }, { k: 'contract_id', tag: 'FK' }, { k: 'guar_type' }, { k: 'coverage_rmb' }],
+      rows: [
+        ['GR-112', 'CT-OD-09', 'Corporate_Guarantee', '20,000,000'],
+        ['GR-119', 'CT-EL-03', 'Pledge_Deposit', '50,000,000']
+      ]
+    },
+    join_table: {
+      pill: { en: 'Unified Output View', zh: '统一报送宽表' },
+      cls: 'join',
+      name: '→ Join_Table (Single Reporting View)',
+      desc: {
+        en: 'Built dynamically inside Alteryx by joining all 5 layers (Customer → Contract → Note → Movement / Guarantee). Every single PBOC and NFRA report is filtered and calculated from this one validated table.',
+        zh: '在 Alteryx 中动态关联全部 5 层表生成的唯一报送宽表。央行与金管总局全部 5 类报表均由此表筛选计算，天然同源一致。'
+      },
+      why: {
+        en: 'Passed through Reasonableness Check against raw system feeds & other teams\' summaries before routing to any report branch.',
+        zh: '放行给各报表支路前，必须先通过与上游原表及其他团队汇总表的合理性校验门禁。'
+      },
+      cols: [{ k: 'note_id' }, { k: 'product' }, { k: 'entity_name' }, { k: 'balance_rmb' }, { k: 'guar_type' }, { k: 'recon_gate' }],
+      rows: [
+        ['NT-4410', 'OD', 'Pacific Logistics', '6,450,000.00', 'Corp_Guar', 'PASS ✓'],
+        ['NT-4492', 'EL', 'Meridian Parts Co.', '50,000,000.00', 'Pledge_Dep', 'PASS ✓']
+      ]
+    }
+  };
+
+  // ==================== STATE & RENDERERS ====================
+  let currentScenario = 'close';
+  let currentTrace = 'all';
+  let currentNode = 'five_layers';
+  let currentTable = 'cust';
+
+  function getLang() {
+    return document.documentElement.getAttribute('data-lang') === 'zh' ? 'zh' : 'en';
+  }
+
+  function renderCalendars() {
+    const beforeEl = document.getElementById('calBefore');
+    const afterEl = document.getElementById('calAfter');
+    let bHtml = '';
+    let aHtml = '';
+    for (let d = 1; d <= 22; d++) {
+      bHtml += `<div class="cal-cell idle" title="Day ${d}: untouched">${d}</div>`;
+      aHtml += `<div class="cal-cell hygiene" title="Day ${d}: ~5 min daily hygiene">5m</div>`;
+    }
+    bHtml += `<div class="cal-divider"></div>`;
+    aHtml += `<div class="cal-divider"></div>`;
+    for (let c = 1; c <= 6; c++) {
+      bHtml += `<div class="cal-cell panic" title="Close Day ${c}: full-day scramble">D${c}</div>`;
+      if (c === 1) {
+        aHtml += `<div class="cal-cell close-ok" title="Close Day 1: 30 min automated close">30m</div>`;
+      } else {
+        aHtml += `<div class="cal-cell free" title="Day ${c}: freed up">✓</div>`;
+      }
+    }
+    beforeEl.innerHTML = bHtml;
+    afterEl.innerHTML = aHtml;
+  }
+
+  function renderBA() {
+    const lang = getLang();
+    const d = BA_DATA[currentScenario];
+    const html = ['before', 'after'].map(side => {
+      const s = d[side];
+      const items = s.steps[lang].map((txt, i) =>
+        `<li><span class="ba-step-idx">${i + 1}</span><span>${txt}</span></li>`
+      ).join('');
+      return `
+        <div class="ba-card ${side}">
+          <div class="ba-head">
+            <span class="ba-pill">${s.pill[lang]}</span>
+            <span class="ba-time">${s.time[lang]}</span>
+          </div>
+          <ul class="ba-steps">${items}</ul>
+          <div class="ba-verdict">${s.verdict[lang]}</div>
+        </div>
+      `;
+    }).join('');
+    document.getElementById('baContainer').innerHTML = html;
+  }
+
+  function renderInspector() {
+    const lang = getLang();
+    const n = NODE_DATA[currentNode];
+    const plainTitle = lang === 'zh' ? '给非技术读者：它是干嘛的？' : 'Plain-English Role (For Everyone)';
+    const deepTitle  = lang === 'zh' ? '技术与业务深挖：底层机制' : 'Technical & Business Deep-Dive';
+
+    document.getElementById('nodeInspector').innerHTML = `
+      <div class="inspector-kicker"><span class="inspector-tag">${n.tag[lang]}</span></div>
+      <div class="inspector-title">${n.title[lang]}</div>
+      <div class="layer-card plain">
+        <div class="layer-card-label">${plainTitle}</div>
+        <p>${n.plain[lang]}</p>
+      </div>
+      <div class="layer-card deep">
+        <div class="layer-card-label">${deepTitle}</div>
+        <p>${n.deep[lang]}</p>
+      </div>
+      <div class="code-snippet-label">${n.snippetLabel[lang]}</div>
+      <div class="code-snippet">${n.snippet}</div>
+    `;
+  }
+
+  function applyTrace() {
+    const lang = getLang();
+    const stage = document.getElementById('svgStage');
+    const banner = document.getElementById('traceBanner');
+    const info = TRACE_INFO[currentTrace];
+
+    banner.className = 'trace-banner ' + info.cls;
+    banner.textContent = lang === 'zh' ? info.zh : info.en;
+
+    const nodes = stage.querySelectorAll('.svg-node');
+    const flows = stage.querySelectorAll('.svg-flow');
+
+    const traceNodesMap = {
+      daily: ['od_raw', 'std_process', 'five_layers'],
+      el:    ['el_manual', 'five_layers'],
+      month: ['five_layers', 'join_check', 'pboc_reports', 'nfra_reports']
+    };
+
+    if (currentTrace === 'all') {
+      stage.classList.remove('dim-mode');
+      nodes.forEach(el => el.classList.remove('in-trace'));
+      flows.forEach(el => el.classList.remove('in-trace', 'animated-flow'));
+    } else {
+      stage.classList.add('dim-mode');
+      const allowed = traceNodesMap[currentTrace] || [];
+      nodes.forEach(el => el.classList.toggle('in-trace', allowed.includes(el.dataset.node)));
+      flows.forEach(el => {
+        const match = el.dataset.flow === currentTrace;
+        el.classList.toggle('in-trace', match);
+        el.classList.toggle('animated-flow', match);
+      });
+    }
+  }
+
+  function renderModelDetail() {
+    const lang = getLang();
+    const m = MODEL_DATA[currentTable];
+    const sampleTitle = lang === 'zh' ? '模拟脱敏数据样例（OD & EL 同源共存）' : 'Anonymised Sample Records (OD & EL Unified)';
+    const ths = m.cols.map(c => {
+      const badge = c.tag === 'PK' ? '<span class="pk-tag">PK</span>' : c.tag === 'FK' ? '<span class="fk-tag">FK</span>' : '';
+      return `<th>${c.k}${badge}</th>`;
+    }).join('');
+    const trs = m.rows.map(r => `<tr>${r.map(v => `<td>${v}</td>`).join('')}</tr>`).join('');
+
+    document.getElementById('modelDetail').innerHTML = `
+      <div class="md-header">
+        <div class="md-title">${m.name}</div>
+        <span class="md-pill ${m.cls}">${m.pill[lang]}</span>
+      </div>
+      <p class="md-desc">${m.desc[lang]}</p>
+      <div class="md-why">${m.why[lang]}</div>
+      <div class="code-snippet-label" style="margin-top:0; margin-bottom:8px;">${sampleTitle}</div>
+      <div class="sample-table-wrap">
+        <table class="sample-table">
+          <thead><tr>${ths}</tr></thead>
+          <tbody>${trs}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function toggleStep(el) {
+    const isOpen = el.classList.contains('open');
+    document.querySelectorAll('#fourSteps .step').forEach(s => {
+      s.classList.remove('open');
+      s.setAttribute('aria-expanded', 'false');
+    });
+    if (!isOpen) {
+      el.classList.add('open');
+      el.setAttribute('aria-expanded', 'true');
+    }
+  }
+
+  function updateLangButton() {
+    const btn = document.getElementById('langToggle');
+    const lang = getLang();
+    btn.textContent = lang === 'zh' ? 'EN' : '中文';
+    btn.setAttribute('aria-label', lang === 'zh' ? 'Switch to English' : '切换到中文');
+  }
+  function renderAllDynamic() {
+    updateLangButton();
+    renderBA();
+    renderInspector();
+    applyTrace();
+    renderModelDetail();
+  }
+
+  // ==================== EVENT LISTENERS ====================
+  document.addEventListener('DOMContentLoaded', function () {
+
+    renderCalendars();
+
+    document.getElementById('langToggle').addEventListener('click', function () {
+      const next = getLang() === 'zh' ? 'en' : 'zh';
+      document.documentElement.setAttribute('data-lang', next);
+      document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
+      try { localStorage.setItem('jz-lang', next); } catch (_) {}
+      renderAllDynamic();
+    });
+
+    document.querySelectorAll('#fourSteps .step').forEach(step => {
+      step.setAttribute('role', 'button');
+      step.setAttribute('tabindex', '0');
+      step.setAttribute('aria-expanded', step.classList.contains('open') ? 'true' : 'false');
+      step.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          toggleStep(step);
+        }
+      });
+    });
+
+    document.querySelectorAll('#baTabs .tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#baTabs .tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentScenario = btn.dataset.scenario;
+        renderBA();
+      });
+    });
+
+    document.querySelectorAll('#traceBtns .trace-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#traceBtns .trace-btn').forEach(b => {
+          b.classList.remove('active-all', 'active-daily', 'active-el', 'active-month');
+        });
+        currentTrace = btn.dataset.trace;
+        btn.classList.add('active-' + currentTrace);
+        if (currentTrace === 'daily') currentNode = 'std_process';
+        else if (currentTrace === 'el') currentNode = 'el_manual';
+        else if (currentTrace === 'month') currentNode = 'join_check';
+        document.querySelectorAll('.svg-node').forEach(n => n.classList.toggle('selected', n.dataset.node === currentNode));
+        applyTrace();
+        renderInspector();
+      });
+    });
+
+    document.querySelectorAll('.svg-node').forEach(node => {
+      const selectNode = () => {
+        currentNode = node.dataset.node;
+        document.querySelectorAll('.svg-node').forEach(n => n.classList.remove('selected'));
+        node.classList.add('selected');
+        renderInspector();
+      };
+      node.setAttribute('role', 'button');
+      node.setAttribute('tabindex', '0');
+      node.addEventListener('click', selectNode);
+      node.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          selectNode();
+        }
+      });
+    });
+
+    document.querySelectorAll('#tablePicker .tbl-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#tablePicker .tbl-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentTable = btn.dataset.table;
+        renderModelDetail();
+      });
+    });
+
+    renderAllDynamic();
+  });
+</script>
+</body>
+</html>

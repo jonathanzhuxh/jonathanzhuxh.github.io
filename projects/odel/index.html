@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Banker's Monthly Nightmare — OD/EL Story | Jonathan Zhu</title>
+  <meta name="description" content="A true story from 2021: inheriting an undocumented, six-day month-end reporting nightmare during COVID lockdown with zero IT support — and ending it with a 5-minute daily habit." />
+  <link rel="canonical" href="https://jonathanzhuxh.github.io/projects/odel/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="A Banker's Monthly Nightmare — OD/EL Story | Jonathan Zhu" />
+  <meta property="og:description" content="How a 6-day monthly reporting crisis turned into a calm 30-minute close with zero IT resources." />
+  <meta property="og:url" content="https://jonathanzhuxh.github.io/projects/odel/" />
+  <meta property="og:image" content="https://jonathanzhuxh.github.io/assets/avatar.jpg" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="A Banker's Monthly Nightmare — OD/EL Story | Jonathan Zhu" />
+  <meta name="twitter:description" content="How a 6-day monthly reporting crisis turned into a calm 30-minute close with zero IT resources." />
+  <meta name="twitter:image" content="https://jonathanzhuxh.github.io/assets/avatar.jpg" />
+  <link rel="icon" type="image/svg+xml" href="https://jonathanzhuxh.github.io/assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet" />
+  <script src="/assets/case-study.js?v=1"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:            #f8fafc;
+      --surface:       #ffffff;
+      --surface-muted: #f1f5f9;
+      --border:        #e2e8f0;
+      --border-strong: #cbd5e1;
+      --muted:         #64748b;
+      --body:          #334155;
+      --heading:       #0f172a;
+      --accent:        #2563eb;
+      --accent-hover:  #1d4ed8;
+      --accent-soft:   #eff6ff;
+      --green:         #059669;
+      --green-soft:    #ecfdf5;
+      --amber:         #d97706;
+      --amber-soft:    #fffbeb;
+      --rose:          #e11d48;
+      --rose-soft:     #fff1f2;
+      --shadow-sm:     0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+      --shadow-md:     0 8px 28px rgba(15, 23, 42, 0.06), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --font-display:  'Plus Jakarta Sans', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-sans:     'Inter', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono:     'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --header-bg:     rgba(248, 250, 252, 0.92);
+    }
+
+    html { scroll-behavior: smooth; }
+    html[data-lang="en"] .i18n-zh { display: none !important; }
+    html[data-lang="zh"] .i18n-en { display: none !important; }
+
+    body {
+      background: var(--bg);
+      color: var(--body);
+      font-family: var(--font-sans);
+      line-height: 1.85;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .glow-top {
+      position: fixed; top: -220px; left: 18%; width: 780px; height: 780px;
+      background: radial-gradient(ellipse, rgba(217, 119, 6, 0.045) 0%, transparent 65%);
+      pointer-events: none; z-index: 0;
+    }
+    .glow-right {
+      position: fixed; bottom: -10%; right: -10%; width: 600px; height: 600px;
+      background: radial-gradient(ellipse, rgba(37, 99, 235, 0.045) 0%, transparent 65%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── Top Nav & Mobile Subnav ── */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .top-nav {
+      padding: 14px 36px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+    }
+
+    .nav-back {
+      display: inline-flex; align-items: center; gap: 8px;
+      text-decoration: none; color: var(--muted);
+      font-size: 13px; font-weight: 500; transition: color 0.2s; white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .nav-back:hover { color: var(--accent); }
+    .nav-back svg { width: 14px; height: 14px; }
+
+    .nav-acts {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .mobile-subnav { display: none; }
+    @media (max-width: 820px) {
+      .top-nav {
+        padding: 12px 16px;
+        gap: 8px;
+        flex-wrap: nowrap;
+      }
+      .nav-acts { display: none; }
+      .nav-back, .nav-deep, .lang-toggle {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+      }
+      .nav-right { gap: 8px; }
+      .nav-deep { padding: 6px 12px; }
+      .mobile-subnav {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        background: var(--header-bg);
+        border-bottom: 1px solid var(--border);
+      }
+      .mobile-subnav::-webkit-scrollbar { display: none; }
+      .subnav-pill {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 14px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+        color: var(--body);
+        text-decoration: none;
+        font-size: 13.5px;
+        font-weight: 500;
+        line-height: 1.3;
+        white-space: nowrap;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+      .subnav-pill:hover {
+        color: var(--heading);
+        background: var(--surface-muted);
+      }
+      .subnav-pill.active,
+      .subnav-pill.active:hover {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+        font-weight: 600;
+      }
+    }
+    .nav-act {
+      text-decoration: none; color: var(--muted);
+      font-size: 12px; font-weight: 600;
+      padding: 5px 10px; border-radius: 7px; transition: all 0.2s;
+    }
+    .nav-act:hover { color: var(--heading); background: var(--surface-muted); }
+
+    .nav-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .nav-deep {
+      text-decoration: none;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px; font-weight: 600;
+      transition: all 0.2s; white-space: nowrap;
+    }
+    .nav-deep:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .lang-toggle {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 13px;
+      color: var(--body); font-family: var(--font-sans);
+      font-size: 12px; font-weight: 600; cursor: pointer;
+      box-shadow: var(--shadow-sm); transition: all 0.2s;
+    }
+    .lang-toggle:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* ── Main Page ── */
+    .page {
+      position: relative; z-index: 1;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 0 32px 100px;
+    }
+    @media (max-width: 640px) { .page { padding: 0 18px 80px; } }
+
+    /* ── Story Hero (Clean, Spacious, Zero Jargon) ── */
+    .story-hero {
+      padding: 68px 0 76px;
+      border-bottom: 1px solid var(--border);
+      max-width: 820px;
+    }
+    @media (max-width: 820px) {
+      .story-hero { padding: 40px 0 56px; }
+    }
+    .hero-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11.5px; font-weight: 700;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 18px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .hero-eyebrow::after {
+      content: ''; width: 56px; height: 1px;
+      background: linear-gradient(to right, rgba(217, 119, 6, 0.5), transparent);
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.2rem, 5.2vw, 3.5rem);
+      font-weight: 800; line-height: 1.12; letter-spacing: -0.03em;
+      color: var(--heading); margin-bottom: 22px;
+    }
+    .hero-title em { font-style: normal; color: var(--accent); }
+    .hero-subtitle {
+      font-size: 18px; line-height: 1.8; color: var(--body);
+      max-width: 680px; margin-bottom: 0;
+    }
+
+    /* ── Spacious 5-Act Editorial Chapters ── */
+    .act {
+      padding: 84px 0;
+      border-bottom: 1px solid var(--border);
+      scroll-margin-top: 76px;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 48px;
+      align-items: center;
+    }
+    @media (max-width: 820px) {
+      .act { scroll-margin-top: 136px; }
+    }
+    .act.reverse .act-copy { order: 2; }
+    .act.reverse .act-art  { order: 1; }
+    @media (max-width: 860px) {
+      .act { grid-template-columns: 1fr; gap: 28px; padding: 60px 0; }
+      .act.reverse .act-copy, .act.reverse .act-art { order: initial; }
+    }
+
+    .act-tag {
+      font-family: var(--font-mono);
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      margin-bottom: 12px;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 4px 10px; border-radius: 6px;
+    }
+    .act-tag.rose  { background: var(--rose-soft); color: #be123c; }
+    .act-tag.amber { background: var(--amber-soft); color: #b45309; }
+    .act-tag.teal  { background: #f0fdfa; color: #0f766e; }
+    .act-tag.green { background: var(--green-soft); color: #065f46; }
+    .act-tag.blue  { background: var(--accent-soft); color: #1e40af; }
+
+    .act-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 800; color: var(--heading);
+      line-height: 1.2; letter-spacing: -0.025em;
+      margin-bottom: 18px;
+    }
+    .act-copy p {
+      font-size: 16px; line-height: 1.85; color: var(--body);
+      margin-bottom: 16px;
+    }
+    .act-copy p:last-child { margin-bottom: 0; }
+    .act-copy strong { color: var(--heading); font-weight: 600; }
+
+    /* Inner monologue / dialogue bubble */
+    .thought-quote {
+      margin: 20px 0;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      box-shadow: var(--shadow-sm);
+      font-family: var(--font-display);
+      font-size: 15.5px; font-weight: 600;
+      color: var(--heading); line-height: 1.6;
+    }
+    .thought-quote.rose  { border-left-color: var(--rose); }
+    .thought-quote.amber { border-left-color: var(--amber); }
+    .thought-quote.green { border-left-color: var(--green); }
+
+    /* Artwork Card */
+    .act-art {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: var(--shadow-md);
+    }
+    .act-art svg {
+      width: 100%; height: auto; display: block;
+    }
+    .art-toggle-row {
+      display: flex; gap: 8px; margin-bottom: 14px; justify-content: center;
+    }
+    .art-toggle-btn {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-family: var(--font-sans);
+      font-size: 12.5px; font-weight: 600;
+      color: var(--muted); cursor: pointer; transition: all 0.2s;
+    }
+    .art-toggle-btn.active-bad  { background: var(--rose-soft); border-color: #fda4af; color: #be123c; }
+    .art-toggle-btn.active-good { background: var(--green-soft); border-color: #6ee7b7; color: #065f46; }
+
+    /* ── Climax Bridge to Page 2 (Hardcore Deep-Dive) ── */
+    .bridge-section {
+      padding: 80px 0 20px;
+    }
+    .bridge-card {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 20px;
+      padding: 44px 42px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16);
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 32px;
+      align-items: center;
+    }
+    @media (max-width: 800px) {
+      .bridge-card { grid-template-columns: 1fr; padding: 30px 22px; gap: 24px; }
+    }
+    .bridge-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px; font-weight: 700;
+      letter-spacing: 0.14em; text-transform: uppercase;
+      color: #60a5fa; margin-bottom: 12px;
+    }
+    .bridge-title {
+      font-family: var(--font-display);
+      font-size: clamp(1.55rem, 3vw, 2.1rem);
+      font-weight: 800; line-height: 1.2; color: #ffffff;
+      margin-bottom: 14px;
+    }
+    .bridge-desc {
+      font-size: 15px; line-height: 1.75; color: #cbd5e1;
+      margin-bottom: 24px;
+    }
+    .bridge-btn {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 26px; border-radius: 10px;
+      background: #2563eb; color: #ffffff;
+      font-size: 14.5px; font-weight: 700; text-decoration: none;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
+      transition: all 0.2s;
+    }
+    .bridge-btn:hover { background: #3b82f6; transform: translateY(-2px); }
+
+    .bridge-preview {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 20px 22px;
+    }
+    .bridge-preview-title {
+      font-family: var(--font-mono);
+      font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: #94a3b8; margin-bottom: 12px;
+    }
+    .bridge-list {
+      list-style: none; display: flex; flex-direction: column; gap: 10px;
+      font-size: 13.5px; color: #e2e8f0;
+    }
+    .bridge-list li { display: flex; align-items: center; gap: 9px; }
+    .bridge-dot { width: 6px; height: 6px; border-radius: 50%; background: #34d399; flex-shrink: 0; }
+
+    .next-story-bar {
+      margin-top: 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 14px;
+      padding: 18px 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .next-story-bar a {
+      color: var(--accent); font-weight: 600; font-size: 14px; text-decoration: none;
+    }
+    .next-story-bar a:hover { text-decoration: underline; }
+
+    footer {
+      text-align: center; padding: 48px 0 24px;
+      font-size: 12.5px; color: var(--muted);
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--accent); }
+
+    /* Scroll reveal */
+    .reveal { opacity: 0; transform: translateY(22px); transition: opacity 0.65s ease, transform 0.65s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    @media (max-width: 720px) {
+      .nav-back, .nav-deep, .lang-toggle, .art-toggle-btn { min-height: 44px; display: inline-flex; align-items: center; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+    }
+
+    /* Phase C: Tablet 44px nav targets */
+    .nav-back, .nav-act, .nav-deep, .lang-toggle { min-height: 44px; display: inline-flex; align-items: center; }
+  </style>
+</head>
+<body>
+
+<div class="glow-top"></div>
+<div class="glow-right"></div>
+
+<header class="site-header">
+  <nav class="top-nav" aria-label="Primary">
+    <a href="https://jonathanzhuxh.github.io/" class="nav-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M19 12H5M12 5l-7 7 7 7"/>
+      </svg>
+      Jonathan Zhu
+    </a>
+
+    <div class="nav-acts">
+      <a href="#act-1" class="nav-act"><span class="i18n-en">01 · Empty Desk</span><span class="i18n-zh">01 · 烂摊子</span></a>
+      <a href="#act-2" class="nav-act"><span class="i18n-en">02 · 6-Day Panic</span><span class="i18n-zh">02 · 六天噩梦</span></a>
+      <a href="#act-3" class="nav-act"><span class="i18n-en">03 · The Map</span><span class="i18n-zh">03 · 先画地图</span></a>
+      <a href="#act-4" class="nav-act"><span class="i18n-en">04 · 5-Min Habit</span><span class="i18n-zh">04 · 每日五分钟</span></a>
+      <a href="#act-5" class="nav-act"><span class="i18n-en">05 · The Twist</span><span class="i18n-zh">05 · 离职顿悟</span></a>
+    </div>
+
+    <div class="nav-right">
+      <a href="./deep-dive.html" class="nav-deep">
+        <span class="i18n-en">⚙️ Deep-Dive →</span>
+        <span class="i18n-zh">⚙️ 硬核架构 →</span>
+      </a>
+      <button id="langToggle" class="lang-toggle" aria-label="Switch language">中文</button>
+    </div>
+  </nav>
+
+  <nav class="mobile-subnav" id="mobileSubnav" aria-label="Chapter navigation">
+    <a href="#act-1" class="subnav-pill"><span class="i18n-en">01 · Empty Desk</span><span class="i18n-zh">01 · 烂摊子</span></a>
+    <a href="#act-2" class="subnav-pill"><span class="i18n-en">02 · 6-Day Panic</span><span class="i18n-zh">02 · 六天噩梦</span></a>
+    <a href="#act-3" class="subnav-pill"><span class="i18n-en">03 · The Map</span><span class="i18n-zh">03 · 先画地图</span></a>
+    <a href="#act-4" class="subnav-pill"><span class="i18n-en">04 · 5-Min Habit</span><span class="i18n-zh">04 · 每日五分钟</span></a>
+    <a href="#act-5" class="subnav-pill"><span class="i18n-en">05 · The Twist</span><span class="i18n-zh">05 · 离职顿悟</span></a>
+  </nav>
+</header>
+
+<main class="page">
+
+  <!-- ==================== HERO ==================== -->
+  <header class="story-hero">
+    <div class="hero-eyebrow">
+      <span class="i18n-en">A True Story from 2021 · OD/EL Regulatory Reporting</span>
+      <span class="i18n-zh">2021 真实职场故事 · 一位银行职员的烦恼（OD/EL）</span>
+    </div>
+
+    <h1 class="hero-title">
+      <span class="i18n-en">The 6-Day Monthly Nightmare — and the <em>5-Minute Habit</em> That Ended It</span>
+      <span class="i18n-zh">每月 6 天的月底噩梦，如何被<em>每天 5 分钟</em>彻底终结？</span>
+    </h1>
+
+    <p class="hero-subtitle" style="margin-bottom:0;">
+      <span class="i18n-en">
+        No database jargon. No fancy buzzwords. Just the honest story of walking into an undocumented banking mess during COVID lockdown, surviving six-day month-end scrambles with zero IT help — and discovering a painfully simple truth about why work breaks.
+      </span>
+      <span class="i18n-zh">
+        没有数据库黑话，没有高大上的术语。这只是一个关于“普通银行职员”的真实故事：疫情封控期间接手一堆毫无文档的烂表格、没有 IT 救场、每个月底连续 6 天鸡飞狗跳——直到我悟出了一个极其朴素的破局真相。
+      </span>
+    </p>
+  </header>
+
+  <!-- ==================== ACT 1 ==================== -->
+  <article class="act reveal" id="act-1">
+    <div class="act-copy">
+      <div class="act-tag rose"><span class="i18n-en">Act 01 · Day One</span><span class="i18n-zh">第一幕 · 接手第一天</span></div>
+      <h2 class="act-title">
+        <span class="i18n-en">The chair was still warm. The shared folder was a minefield.</span>
+        <span class="i18n-zh">工位还是热的，共享文件夹里全是雷。</span>
+      </h2>
+      <p>
+        <span class="i18n-en">It was 2021, right in the middle of COVID lockdown. I was handed a mandatory banking duty: reporting two corporate loan products (overdrafts and entrusted loans) to China's two financial regulators — every day, every month, every quarter. Miss a deadline or submit a wrong number, and you answer to the regulator.</span>
+        <span class="i18n-zh">那是 2021 年，疫情封控正紧。我刚接手一项银行的硬性法定任务：按日、按月、按季，向中国两大金融监管机构报送两类企业贷款数据（透支和委托贷款）。迟报不行，报错更不行。</span>
+      </p>
+      <p>
+        <span class="i18n-en">I opened the handover folder expecting a manual. Instead, I stared at <strong>dozens of tangled Excel spreadsheets</strong> with cryptic filenames and broken formulas. The colleague who used to run it had already left. There was no SOP, no data dictionary — and overseas IT was completely paralysed by the pandemic.</span>
+        <span class="i18n-zh">我满怀期待地打开交接文件夹，想找份操作指南。结果迎面扑来的是<strong>几十张命名诡异、公式套公式的手工 Excel</strong>。前任已经离职，零交接文档、零 SOP、零字段说明；更雪上加霜的是，海外 IT 团队被疫情彻底瘫痪，别说开发系统，连改个接口都没人理你。</span>
+      </p>
+      <div class="thought-quote rose">
+        <span class="i18n-en">“Wait… what does column AQ even mean? And why does it disagree with the summary email from last month?”</span>
+        <span class="i18n-zh">“等等……第 AQ 列这个数字到底是什么意思？为什么它跟上个月发出去的邮件合计数都对不上？！”</span>
+      </div>
+    </div>
+
+    <div class="act-art">
+      <svg viewBox="0 0 440 290" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans','Inter','Noto Sans SC',sans-serif">
+        <rect width="440" height="290" rx="14" fill="#f8fafc" stroke="#e2e8f0"/>
+        <rect x="26" y="54" width="150" height="62" rx="9" fill="#ffffff" stroke="#fda4af" stroke-width="1.5" transform="rotate(-4 101 85)"/>
+        <rect x="172" y="64" width="152" height="62" rx="9" fill="#ffffff" stroke="#fda4af" stroke-width="1.5" transform="rotate(3 248 95)"/>
+        <rect x="40" y="142" width="176" height="62" rx="9" fill="#f1f5f9" stroke="#cbd5e1" stroke-dasharray="5 4"/>
+        <g transform="rotate(-6 322 174)">
+          <rect x="244" y="138" width="166" height="72" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+          <g class="i18n-en">
+            <text x="327" y="164" text-anchor="middle" font-size="11" font-weight="800" fill="#b45309">COVID LOCKDOWN</text>
+            <text x="327" y="183" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">IT Headcount: 0</text>
+            <text x="327" y="199" text-anchor="middle" font-size="9.5" fill="#b45309">Project Budget: $0</text>
+          </g>
+          <g class="i18n-zh">
+            <text x="327" y="164" text-anchor="middle" font-size="11" font-weight="800" fill="#b45309">疫情封控期间</text>
+            <text x="327" y="183" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">IT 人力支持：0</text>
+            <text x="327" y="199" text-anchor="middle" font-size="9.5" fill="#b45309">系统预算：$0</text>
+          </g>
+        </g>
+        <rect x="26" y="232" width="388" height="36" rx="8" fill="#ffe4e6"/>
+        <g class="i18n-en">
+          <text x="24" y="34" font-size="11" font-weight="800" fill="#be123c" letter-spacing="1.2">SHARED FOLDER · DAY 1 REALITY</text>
+          <text x="101" y="80" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">OD_Final_v7_USE_THIS.xlsx</text>
+          <text x="101" y="99" text-anchor="middle" font-size="9.5" fill="#e11d48">#REF! · 14 hidden tabs</text>
+          <text x="248" y="90" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">EL_Manual_Copy2020.xlsx</text>
+          <text x="248" y="109" text-anchor="middle" font-size="9.5" fill="#e11d48">Who edited this last?</text>
+          <text x="128" y="168" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">Handover SOP &amp; Dictionary</text>
+          <text x="128" y="187" text-anchor="middle" font-size="10.5" font-weight="800" fill="#e11d48">EMPTY · 0 FILES</text>
+          <text x="220" y="254" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">Nobody left to ask. Regulatory clock still ticking.</text>
+        </g>
+        <g class="i18n-zh">
+          <text x="24" y="34" font-size="11" font-weight="800" fill="#be123c" letter-spacing="1">共享文件夹 · 接手第一天现场</text>
+          <text x="101" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#9f1239">OD_最终版_v7_用这个.xlsx</text>
+          <text x="101" y="99" text-anchor="middle" font-size="9.5" fill="#e11d48">#REF! 报错 · 14 个隐藏页</text>
+          <text x="248" y="90" text-anchor="middle" font-size="11" font-weight="700" fill="#9f1239">EL_手工副本_2020.xlsx</text>
+          <text x="248" y="109" text-anchor="middle" font-size="9.5" fill="#e11d48">最后到底谁改过？</text>
+          <text x="128" y="168" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">交接 SOP 与字段字典</text>
+          <text x="128" y="187" text-anchor="middle" font-size="10.5" font-weight="800" fill="#e11d48">空空如也 · 0 份文档</text>
+          <text x="220" y="254" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">无人可问，但监管报送倒计时每天照走。</text>
+        </g>
+      </svg>
+    </div>
+  </article>
+
+  <!-- ==================== ACT 2 ==================== -->
+  <article class="act reverse reveal" id="act-2">
+    <div class="act-copy">
+      <div class="act-tag rose"><span class="i18n-en">Act 02 · The Monthly Nightmare</span><span class="i18n-zh">第二幕 · 每月一次的六天劫难</span></div>
+      <h2 class="act-title">
+        <span class="i18n-en">22 days of silence. Then 6 days of pure adrenaline.</span>
+        <span class="i18n-zh">平时 22 天风平浪静，月底 6 天全员窒息。</span>
+      </h2>
+      <p>
+        <span class="i18n-en">My first few month-ends were brutal. Nobody touched the messy loan data all month long. Tiny mistakes — a missing interest rate on Day 3, a miscoded client on Day 11, an unlogged repayment on Day 19 — sat quietly in the dark, multiplying.</span>
+        <span class="i18n-zh">刚接手的头几个月，每次月底都是一场渡劫。平时 22 个工作日没人管源数据，于是 3 号漏填的利率、11 号错配的客户号、19 号没对上的还款，全在暗处默默攒成一座火药库。</span>
+      </p>
+      <p>
+        <span class="i18n-en">Then Month-End hit. For <strong>six exhausting days</strong>, I was digging up three-week-old transactions nobody remembered, firing off desperate reconciliation emails, and stitching files by hand at night — while my checker stared at giant spreadsheets praying no copy-paste error slipped past.</span>
+        <span class="i18n-zh">一到月底关账，火药库准时引爆。整整<strong>六天</strong>，我都在疯狂翻查三周前没人记得的旧账、给其他团队发十万火急的核对邮件、熬夜手工拼表；连复核员（Checker）都在庞大表格里提心吊胆地大海捞针排雷。</span>
+      </p>
+      <div class="thought-quote rose">
+        <span class="i18n-en">“This process wasn't designed by anyone. It was just survived — month after painful month.”</span>
+        <span class="i18n-zh">“这套流程根本不是被‘设计’出来的，它只是被一茬又一茬打工人硬扛过来的。”</span>
+      </div>
+    </div>
+
+    <div class="act-art">
+      <svg viewBox="0 0 440 290" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans','Inter','Noto Sans SC',sans-serif">
+        <rect width="440" height="290" rx="14" fill="#f8fafc" stroke="#e2e8f0"/>
+        <rect x="24" y="56" width="246" height="122" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+        <circle cx="54" cy="126" r="5" fill="#fecdd3"/>
+        <circle cx="94" cy="122" r="7" fill="#fda4af"/>
+        <circle cx="138" cy="116" r="9" fill="#fb7185"/>
+        <circle cx="186" cy="109" r="12" fill="#f43f5e"/>
+        <circle cx="238" cy="100" r="15" fill="#e11d48"/>
+        <path d="M 274 116 L 296 116" stroke="#e11d48" stroke-width="3"/>
+        <polygon points="296,109 308,116 296,123" fill="#e11d48"/>
+        <rect x="312" y="56" width="104" height="122" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="2"/>
+        <rect x="24" y="198" width="392" height="68" rx="10" fill="#ffffff" stroke="#fecdd3"/>
+        <g class="i18n-en">
+          <text x="24" y="34" font-size="11" font-weight="800" fill="#be123c" letter-spacing="1.2">THE MONTHLY STRESS CURVE</text>
+          <text x="147" y="80" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">Days 1 – 22: "Looks Fine..."</text>
+          <text x="147" y="164" text-anchor="middle" font-size="9.8" font-weight="600" fill="#be123c">Hidden errors quietly snowballing unseen</text>
+          <text x="364" y="96" text-anchor="middle" font-size="26" font-weight="800" fill="#be123c">6 Days</text>
+          <text x="364" y="119" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9f1239">DEADLINE</text>
+          <text x="364" y="136" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9f1239">PANIC</text>
+          <text x="364" y="160" text-anchor="middle" font-size="9" fill="#e11d48">All errors hit at once</text>
+          <text x="220" y="224" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">The Real Trap:</text>
+          <text x="220" y="246" text-anchor="middle" font-size="10.5" fill="#475569">Tracing a 3-week-old error with the regulator waiting = pure misery.</text>
+        </g>
+        <g class="i18n-zh">
+          <text x="24" y="34" font-size="11" font-weight="800" fill="#be123c" letter-spacing="1">月度压力引爆曲线</text>
+          <text x="147" y="80" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">第 1–22 工作日：“看似风平浪静”</text>
+          <text x="147" y="164" text-anchor="middle" font-size="9.8" font-weight="600" fill="#be123c">隐蔽小错在暗处滚雪球式越积越多</text>
+          <text x="364" y="96" text-anchor="middle" font-size="24" font-weight="800" fill="#be123c">6 天</text>
+          <text x="364" y="120" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9f1239">月底截止</text>
+          <text x="364" y="137" text-anchor="middle" font-size="10.5" font-weight="800" fill="#9f1239">高压救火</text>
+          <text x="364" y="160" text-anchor="middle" font-size="9" fill="#e11d48">所有旧雷同时引爆</text>
+          <text x="220" y="224" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9f1239">真正的陷阱：</text>
+          <text x="220" y="246" text-anchor="middle" font-size="10.5" fill="#475569">监管等着交表，却要追查三周前没人记得的错账 = 纯粹煎熬。</text>
+        </g>
+      </svg>
+    </div>
+  </article>
+
+  <!-- ==================== ACT 3 ==================== -->
+  <article class="act reveal" id="act-3">
+    <div class="act-copy">
+      <div class="act-tag teal"><span class="i18n-en">Act 03 · The Counterintuitive Pause</span><span class="i18n-zh">第三幕 · 反直觉的停顿：两周不写一行代码</span></div>
+      <h2 class="act-title">
+        <span class="i18n-en">I resisted the shiny automation tool — and drew a map instead.</span>
+        <span class="i18n-zh">忍住没碰新工具，我先关起门画了两周“地图”。</span>
+      </h2>
+      <p>
+        <span class="i18n-en">Right then, the bank started promoting a drag-and-drop automation tool (Alteryx) because IT was stuck. Every instinct screamed: <em>“Open it right now and automate those spreadsheets!”</em></span>
+        <span class="i18n-zh">就在这时，公司因为 IT 停摆，开始推广一款拖拽式低代码工具（Alteryx）。换做任何人，第一反应都是：“赶紧打开软件，把这堆表一键自动化了！”</span>
+      </p>
+      <p>
+        <span class="i18n-en">I forced myself to stop. <strong>Automating a messy process only produces faster garbage.</strong> For two full weeks, I built nothing. I just mapped what every single number truly represented. Suddenly, the fog lifted: those two scary, separate piles of spreadsheets were actually the <strong>exact same 5-drawer cabinet</strong> — Who borrowed, What contract, Which loan, What changed, Who guaranteed it.</span>
+        <span class="i18n-zh">可我强迫自己按住了手——<strong>把一团乱麻自动化，只会更快地生产垃圾。</strong>整整两周，我一行自动化都没写，只是拿着笔把几十张表里每个数字的来龙去脉画成一张地图。画完那一刻，迷雾瞬间散开：看似完全割裂的两摊烂账，底层竟然共用<strong>同一个五层收纳柜</strong>——谁借的、什么合同、哪笔借据、怎么变动、谁来担保！</span>
+      </p>
+      <div class="thought-quote">
+        <span class="i18n-en">“The complexity wasn't real. It was just two products that nobody had ever put in the same cabinet.”</span>
+        <span class="i18n-zh">“原来它根本没有那么复杂——只是从来没人把这两摊账放进同一个柜子里。”</span>
+      </div>
+    </div>
+
+    <div class="act-art">
+      <svg viewBox="0 0 440 290" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans','Inter','Noto Sans SC',sans-serif">
+        <rect width="440" height="290" rx="14" fill="#f8fafc" stroke="#e2e8f0"/>
+        <rect x="24" y="68" width="112" height="58" rx="9" fill="#ffffff" stroke="#94a3b8"/>
+        <rect x="24" y="164" width="112" height="58" rx="9" fill="#fffbeb" stroke="#f59e0b"/>
+        <path d="M 136 97 L 182 145 M 136 193 L 182 145" stroke="#059669" stroke-width="2.4"/>
+        <polygon points="182,139 194,145 182,151" fill="#059669"/>
+        <rect x="200" y="52" width="216" height="214" rx="12" fill="#ecfdf5" stroke="#34d399" stroke-width="1.8"/>
+        <rect x="214" y="66" width="188" height="30" rx="6" fill="#ffffff" stroke="#a7f3d0"/>
+        <rect x="214" y="104" width="188" height="30" rx="6" fill="#ffffff" stroke="#a7f3d0"/>
+        <rect x="214" y="142" width="188" height="30" rx="6" fill="#ffffff" stroke="#a7f3d0"/>
+        <rect x="214" y="180" width="188" height="30" rx="6" fill="#ffffff" stroke="#a7f3d0"/>
+        <rect x="214" y="218" width="188" height="30" rx="6" fill="#ffffff" stroke="#a7f3d0"/>
+        <g class="i18n-en">
+          <text x="24" y="34" font-size="11" font-weight="800" fill="#0f766e" letter-spacing="1.2">THE "AHA!" MOMENT · ONE 5-DRAWER CABINET</text>
+          <text x="80" y="94" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">Overdrafts (OD)</text>
+          <text x="80" y="112" text-anchor="middle" font-size="9.5" fill="#64748b">Daily moves</text>
+          <text x="80" y="190" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">Entrusted (EL)</text>
+          <text x="80" y="208" text-anchor="middle" font-size="9.5" fill="#b45309">Rare, long-term</text>
+          <text x="308" y="86" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">1. Who Borrowed (Customer)</text>
+          <text x="308" y="124" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">2. What Deal (Contract)</text>
+          <text x="308" y="162" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">3. Which Loan (Note)</text>
+          <text x="308" y="200" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">4. What Changed (Movement)</text>
+          <text x="308" y="238" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">5. Who Backs It (Guarantee)</text>
+        </g>
+        <g class="i18n-zh">
+          <text x="24" y="34" font-size="11" font-weight="800" fill="#0f766e" letter-spacing="1">破局顿悟 · 共用同一个五层收纳柜</text>
+          <text x="80" y="94" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">透支账户 (OD)</text>
+          <text x="80" y="112" text-anchor="middle" font-size="9.5" fill="#64748b">每日高频变动</text>
+          <text x="80" y="190" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">委托贷款 (EL)</text>
+          <text x="80" y="208" text-anchor="middle" font-size="9.5" fill="#b45309">低频 · 长周期</text>
+          <text x="308" y="86" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">1. 谁借的（企业客户层）</text>
+          <text x="308" y="124" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">2. 什么合同（贷款合同层）</text>
+          <text x="308" y="162" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">3. 哪笔借据（逐笔借据层）</text>
+          <text x="308" y="200" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">4. 怎么变动（放还款流水层）</text>
+          <text x="308" y="238" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">5. 谁来担保（押品担保层）</text>
+        </g>
+      </svg>
+    </div>
+  </article>
+
+  <!-- ==================== ACT 4 ==================== -->
+  <article class="act reverse reveal" id="act-4">
+    <div class="act-copy">
+      <div class="act-tag green"><span class="i18n-en">Act 04 · The 5-Minute Breakthrough</span><span class="i18n-zh">第四幕 · 终极破局：每天早上的 5 分钟</span></div>
+      <h2 class="act-title">
+        <span class="i18n-en">Stop cleaning at month-end. Wash today's dishes today.</span>
+        <span class="i18n-zh">别等月底大扫除——今天的碗，今天就洗掉。</span>
+      </h2>
+      <p>
+        <span class="i18n-en">That's when the second lightning bolt hit. Why do we clean a month's worth of daily overdrafts on Day 28? Because that's when the report is due! We had confused <strong>when you submit</strong> with <strong>when you clean</strong>.</span>
+        <span class="i18n-zh">紧接着，第二个灵感击中了我：为什么大家非要等到 28 号才清洗整整一个月的透支数据？仅仅因为报表是月底交！我们把<strong>“什么时候交卷”</strong>和<strong>“什么时候做题”</strong>彻底混为一谈了。</span>
+      </p>
+      <p>
+        <span class="i18n-en">I built the 5-drawer cabinet right inside Excel (zero IT!) and started a tiny morning ritual: <strong>5 minutes every working day</strong>. Download yesterday's file, click run, catch any weird number while it's 24 hours old and everyone still remembers it. Even entrusted loans — which had no automated export — simply got typed straight into the same clean cabinet.</span>
+        <span class="i18n-zh">我直接用 Excel 搭出这个零 IT 依赖的五层柜子，立下一个极简习惯：<strong>每天早上花 5 分钟</strong>。下载昨天的数据、点一下按钮、24 小时内当场揪出异常——大家记忆最新鲜、两分钟搞定。哪怕委贷没有系统导出接口，只要按规矩手工填进同一个柜子，后面照样 100% 全自动！</span>
+      </p>
+      <div class="thought-quote green">
+        <span class="i18n-en">“By the time month-end arrived, there was nothing left to fight. I clicked one button — and finished in 30 minutes.”</span>
+        <span class="i18n-zh">“等真正到了月底，早就没雷可排了。我点了一下按钮——30 分钟，收工下班。”</span>
+      </div>
+    </div>
+
+    <div class="act-art">
+      <div class="art-toggle-row">
+        <button class="art-toggle-btn" id="btnDeskOld">
+          <span class="i18n-en">Before: Month-End Panic</span><span class="i18n-zh">改造前：月底 6 天大扫除</span>
+        </button>
+        <button class="art-toggle-btn active-good" id="btnDeskNew">
+          <span class="i18n-en">After: 5-Min Daily Hygiene</span><span class="i18n-zh">改造后：每天 5 分钟 → 30 分钟交卷</span>
+        </button>
+      </div>
+      <div id="deskVisual"></div>
+    </div>
+  </article>
+
+  <!-- ==================== ACT 5 ==================== -->
+  <article class="act reveal" id="act-5">
+    <div class="act-copy">
+      <div class="act-tag amber"><span class="i18n-en">Act 05 · The Bittersweet Twist</span><span class="i18n-zh">第五幕 · 意料之外的反转</span></div>
+      <h2 class="act-title">
+        <span class="i18n-en">13 months of zero surprises. Then I left — and saw what I had missed.</span>
+        <span class="i18n-zh">连续 13 个月零意外；可当我离职那天，却看到了自己的盲区。</span>
+      </h2>
+      <p>
+        <span class="i18n-en">For 13 straight months, month-end stopped being a crisis. Six days shrank to thirty minutes. Zero IT budget. Zero late-night surprises. My checker went from dreading month-end to calmly signing off clean working papers.</span>
+        <span class="i18n-zh">整整 13 个月，月底再也不是噩梦：6 天变成 30 分钟、零 IT 投入、零突发错数，连复核员都从“提心吊胆找错”变成了“从容确认签字”。</span>
+      </p>
+      <p>
+        <span class="i18n-en">I thought it was a fairy-tale ending — until I left for my next role. During handover, my colleagues could press "Run" fluently, <strong>but the moment an upstream format shifted, they were stuck</strong>. I had built a machine that ran without me, yet hadn't designed it to be truly <em>understood and evolved</em> by the people who inherited it.</span>
+        <span class="i18n-zh">我以为这就是大团圆结局——直到后来我离职交接。接手的同事点“运行”按钮丝滑无比，<strong>可一旦上游文件格式微调，他们立刻手足无措</strong>。我造了一台能自己跑的机器，却没把“读懂并改造它”的能力真正交给接班人。</span>
+      </p>
+      <div class="thought-quote amber">
+        <span class="i18n-en">“Automation without capability transfer isn't freedom. It's just a quieter dependency. And fixing that blind spot became the entire soul of my next project — CRRA.”</span>
+        <span class="i18n-zh">“没有能力转移的自动化，只是换了种方式制造单点依赖。而补上这块短板，成了我下一个大项目（CRRA）从第一天起的灵魂。”</span>
+      </div>
+    </div>
+
+    <div class="act-art">
+      <svg viewBox="0 0 440 290" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans','Inter','Noto Sans SC',sans-serif">
+        <rect width="440" height="290" rx="14" fill="#f8fafc" stroke="#e2e8f0"/>
+        <rect x="24" y="54" width="186" height="96" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
+        <rect x="230" y="54" width="186" height="96" rx="10" fill="#fffbeb" stroke="#fbbf24" stroke-width="1.5"/>
+        <path d="M 220 156 L 220 182" stroke="#2563eb" stroke-width="2.5"/>
+        <polygon points="214,180 220,190 226,180" fill="#2563eb"/>
+        <rect x="24" y="194" width="392" height="72" rx="11" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
+        <g class="i18n-en">
+          <text x="24" y="34" font-size="11" font-weight="800" fill="#b45309" letter-spacing="1.2">THE HANDOVER REVELATION</text>
+          <text x="117" y="84" text-anchor="middle" font-size="12" font-weight="800" fill="#065f46">✓ Operation Worked</text>
+          <text x="117" y="106" text-anchor="middle" font-size="10.5" fill="#047857">6 days → 30 min close</text>
+          <text x="117" y="124" text-anchor="middle" font-size="10.5" fill="#047857">Colleagues ran it daily</text>
+          <text x="323" y="84" text-anchor="middle" font-size="12" font-weight="800" fill="#92400e">✗ Ownership Missing</text>
+          <text x="323" y="106" text-anchor="middle" font-size="10.5" fill="#b45309">Format changed → Stuck</text>
+          <text x="323" y="124" text-anchor="middle" font-size="10.5" fill="#b45309">Couldn't evolve logic</text>
+          <text x="220" y="222" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1e3a8a">The Lesson That Shaped Everything After</text>
+          <text x="220" y="244" text-anchor="middle" font-size="10.5" fill="#1e40af">Next time, build so the team owns it — even after you leave.</text>
+        </g>
+        <g class="i18n-zh">
+          <text x="24" y="34" font-size="11" font-weight="800" fill="#b45309" letter-spacing="1">离职交接后的真实反思</text>
+          <text x="117" y="84" text-anchor="middle" font-size="12" font-weight="800" fill="#065f46">✓ 操作层跑通了</text>
+          <text x="117" y="106" text-anchor="middle" font-size="10.5" fill="#047857">6 天 → 30 分钟关账</text>
+          <text x="117" y="124" text-anchor="middle" font-size="10.5" fill="#047857">同事每天按按钮运行</text>
+          <text x="323" y="84" text-anchor="middle" font-size="12" font-weight="800" fill="#92400e">✗ 缺乏独立掌控权</text>
+          <text x="323" y="106" text-anchor="middle" font-size="10.5" fill="#b45309">上游微调 → 立刻卡壳</text>
+          <text x="323" y="124" text-anchor="middle" font-size="10.5" fill="#b45309">接班人无法自主改造</text>
+          <text x="220" y="222" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1e3a8a">塑造之后所有项目的第一性原则</text>
+          <text x="220" y="244" text-anchor="middle" font-size="10.5" fill="#1e40af">下一次从第一天起就做透明白盒：人走了，团队照样改得动。</text>
+        </g>
+      </svg>
+    </div>
+  </article>
+
+  <!-- ==================== BRIDGE TO PAGE 2 (DEEP-DIVE) ==================== -->
+  <section class="bridge-section reveal">
+    <div class="bridge-card">
+      <div>
+        <div class="bridge-eyebrow">
+          <span class="i18n-en">Layer 2 · Ready to Open the Hood?</span>
+          <span class="i18n-zh">第二层 · 故事看完了，现在掀开引擎盖</span>
+        </div>
+        <h2 class="bridge-title">
+          <span class="i18n-en">Inspect the Hardcore Architecture, Data Model &amp; Metrics</span>
+          <span class="i18n-zh">进入硬核架构页：数据模型、交互流程图与真实战绩</span>
+        </h2>
+        <p class="bridge-desc">
+          <span class="i18n-en">Want to see how the 5-layer Excel model actually joins OD &amp; EL, how Alteryx validates against raw systems, and all the numbers, role boundaries, and engineering trade-offs?</span>
+          <span class="i18n-zh">如果你是技术面试官、数据架构师或业务负责人，欢迎进入第二页，亲自拆解这套系统的真实指标、角色边界、可点击流程图与脱敏数据表。</span>
+        </p>
+        <a href="./deep-dive.html" class="bridge-btn">
+          <span class="i18n-en">Enter Technical &amp; Business Deep-Dive →</span>
+          <span class="i18n-zh">进入第二层：硬核架构深挖 →</span>
+        </a>
+      </div>
+
+      <div class="bridge-preview">
+        <div class="bridge-preview-title">
+          <span class="i18n-en">What's Inside Page 2</span>
+          <span class="i18n-zh">第二页包含的硬核内容</span>
+        </div>
+        <ul class="bridge-list">
+          <li><span class="bridge-dot"></span><span class="i18n-en">Full Metrics, Role &amp; Scope Breakdown</span><span class="i18n-zh">完整核心指标、个人角色与零 IT 边界</span></li>
+          <li><span class="bridge-dot"></span><span class="i18n-en">22-Day Temporal Calendar &amp; Before/After Simulator</span><span class="i18n-zh">22 工作日热力时间轴与三场景改造对比</span></li>
+          <li><span class="bridge-dot"></span><span class="i18n-en">Clickable Alteryx Flow Map (4 Animated Traces)</span><span class="i18n-zh">可点击 Alteryx 架构图（4 种动态路径追踪）</span></li>
+          <li><span class="bridge-dot"></span><span class="i18n-en">5-Layer Data Model &amp; Join Table Sample Rows</span><span class="i18n-zh">5 层数据模型字段与 OD/EL 同源脱敏样例</span></li>
+          <li><span class="bridge-dot"></span><span class="i18n-en">5 Pragmatic Engineering Trade-Offs (Q&amp;A)</span><span class="i18n-zh">5 个疫情零 IT 约束下的务实工程权衡</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="next-story-bar">
+      <span style="font-size:14px; color:var(--body);">
+        <span class="i18n-en">Want to read the sequel story first? See how this handover lesson scaled to 900+ reports:</span>
+        <span class="i18n-zh">想顺着看下一部真实故事？看看这次交接反思如何在 900+ 报表上开花结果：</span>
+      </span>
+      <a href="https://jonathanzhuxh.github.io/projects/crra/">
+        <span class="i18n-en">Read Sequel Story: CRRA →</span>
+        <span class="i18n-zh">阅读续集故事：CRRA →</span>
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <a href="https://jonathanzhuxh.github.io/">← Jonathan Zhu</a> &nbsp;·&nbsp; Singapore
+</footer>
+
+<script>
+  function getLang() {
+    return document.documentElement.getAttribute('data-lang') === 'zh' ? 'zh' : 'en';
+  }
+
+  let deskMode = 'new';
+
+  function renderDeskVisual() {
+    const lang = getLang();
+    const el = document.getElementById('deskVisual');
+    const bOld = document.getElementById('btnDeskOld');
+    const bNew = document.getElementById('btnDeskNew');
+    bOld.className = 'art-toggle-btn' + (deskMode === 'old' ? ' active-bad' : '');
+    bNew.className = 'art-toggle-btn' + (deskMode === 'new' ? ' active-good' : '');
+
+    if (deskMode === 'old') {
+      const copy = lang === 'zh'
+        ? {
+            title: '旧习惯：把所有问题全堆到月底大扫除',
+            leftTitle: '平时 22 天：每天 0 分钟',
+            leftSub1: '脏碗越攒越多，全部堆在水槽里',
+            leftSub2: '不到报送截止日没人看源数据',
+            rightNum: '6 天',
+            rightSub1: '月底关账危机',
+            rightSub2: '熬夜救火排雷',
+            bottom: '月中看似省事——结果每个月底准时引爆。'
+          }
+        : {
+            title: 'OLD HABIT: BATCH EVERYTHING TO MONTH-END',
+            leftTitle: 'Days 1 – 22: 0 min/day',
+            leftSub1: 'Dirty dishes pile up in the sink',
+            leftSub2: 'Nobody looks until the deadline',
+            rightNum: '6 Days',
+            rightSub1: 'Month-End Crisis',
+            rightSub2: 'Late-night panic',
+            bottom: 'Feels easier mid-month — explodes every single close.'
+          };
+      el.innerHTML = `
+        <svg viewBox="0 0 440 245" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans','Inter','Noto Sans SC',sans-serif">
+          <rect width="440" height="245" rx="12" fill="#fff1f2" stroke="#fda4af"/>
+          <text x="220" y="34" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9f1239">${copy.title}</text>
+          <rect x="24" y="54" width="240" height="106" rx="9" fill="#ffffff" stroke="#fecdd3"/>
+          <text x="144" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#64748b">${copy.leftTitle}</text>
+          <text x="144" y="112" text-anchor="middle" font-size="10.5" fill="#be123c">${copy.leftSub1}</text>
+          <text x="144" y="134" text-anchor="middle" font-size="10" fill="#e11d48">${copy.leftSub2}</text>
+          <rect x="280" y="54" width="136" height="106" rx="9" fill="#e11d48"/>
+          <text x="348" y="98" text-anchor="middle" font-size="24" font-weight="800" fill="#ffffff">${copy.rightNum}</text>
+          <text x="348" y="122" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffe4e6">${copy.rightSub1}</text>
+          <text x="348" y="142" text-anchor="middle" font-size="9.5" fill="#fecdd3">${copy.rightSub2}</text>
+          <text x="220" y="206" text-anchor="middle" font-size="11.5" font-weight="700" fill="#be123c">${copy.bottom}</text>
+        </svg>`;
+    } else {
+      const copy = lang === 'zh'
+        ? {
+            title: '新习惯：每天早上 5 分钟数据卫生',
+            leftTitle: '每个工作日早上 · ~5 分钟',
+            chip: '5分',
+            leftSub: '异常 24 小时内当场抓出，零心理压力',
+            rightNum: '30 分钟',
+            rightSub1: '一键关账出表',
+            rightSub2: '5 套报表 + 底稿就绪',
+            bottom: '连续 13 个月底零突发意外、零熬夜救火。'
+          }
+        : {
+            title: 'NEW HABIT: 5-MINUTE DAILY HYGIENE',
+            leftTitle: 'Every Morning · ~5 min',
+            chip: '5m',
+            leftSub: 'Typos caught in 24h, zero pressure',
+            rightNum: '30 Min',
+            rightSub1: '1-Click Close',
+            rightSub2: '5 Reports + WP Ready',
+            bottom: '0 month-end surprises across 13 consecutive months.'
+          };
+      el.innerHTML = `
+        <svg viewBox="0 0 440 245" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans','Inter','Noto Sans SC',sans-serif">
+          <rect width="440" height="245" rx="12" fill="#ecfdf5" stroke="#6ee7b7"/>
+          <text x="220" y="34" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065f46">${copy.title}</text>
+          <rect x="24" y="54" width="240" height="106" rx="9" fill="#ffffff" stroke="#a7f3d0"/>
+          <text x="144" y="82" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">${copy.leftTitle}</text>
+          <rect x="42" y="96" width="34" height="24" rx="5" fill="#d1fae5"/><text x="59" y="112" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">${copy.chip}</text>
+          <rect x="84" y="96" width="34" height="24" rx="5" fill="#d1fae5"/><text x="101" y="112" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">${copy.chip}</text>
+          <rect x="126" y="96" width="34" height="24" rx="5" fill="#d1fae5"/><text x="143" y="112" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">${copy.chip}</text>
+          <rect x="168" y="96" width="34" height="24" rx="5" fill="#d1fae5"/><text x="185" y="112" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">${copy.chip}</text>
+          <rect x="210" y="96" width="36" height="24" rx="5" fill="#d1fae5"/><text x="228" y="112" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">...</text>
+          <text x="144" y="144" text-anchor="middle" font-size="9.8" fill="#059669">${copy.leftSub}</text>
+          <rect x="280" y="54" width="136" height="106" rx="9" fill="#2563eb"/>
+          <text x="348" y="98" text-anchor="middle" font-size="22" font-weight="800" fill="#ffffff">${copy.rightNum}</text>
+          <text x="348" y="122" text-anchor="middle" font-size="10.5" font-weight="700" fill="#dbeafe">${copy.rightSub1}</text>
+          <text x="348" y="142" text-anchor="middle" font-size="9.5" fill="#bfdbfe">${copy.rightSub2}</text>
+          <text x="220" y="206" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">${copy.bottom}</text>
+        </svg>`;
+    }
+  }
+
+  function updateLangBtn() {
+    const btn = document.getElementById('langToggle');
+    const l = getLang();
+    btn.textContent = l === 'zh' ? 'EN' : '中文';
+    btn.setAttribute('aria-label', l === 'zh' ? 'Switch to English' : '切换到中文');
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    updateLangBtn();
+    renderDeskVisual();
+
+    document.getElementById('langToggle').addEventListener('click', function () {
+      const next = getLang() === 'zh' ? 'en' : 'zh';
+      document.documentElement.setAttribute('data-lang', next);
+      document.documentElement.lang = next === 'zh' ? 'zh-CN' : 'en';
+      try { localStorage.setItem('jz-lang', next); } catch (_) {}
+      updateLangBtn();
+      renderDeskVisual();
+    });
+
+    document.getElementById('btnDeskOld').addEventListener('click', () => { deskMode = 'old'; renderDeskVisual(); });
+    document.getElementById('btnDeskNew').addEventListener('click', () => { deskMode = 'new'; renderDeskVisual(); });
+
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); }
+      });
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+  });
+</script>
+</body>
+</html>
