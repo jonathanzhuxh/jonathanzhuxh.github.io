@@ -2,10 +2,10 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://jonathanzhuxh.github.io/</loc></url>
   <url><loc>https://jonathanzhuxh.github.io/public/about.html</loc></url>
-  <url><loc>https://jonathanzhuxh.github.io/project_crra/</loc></url>
-  <url><loc>https://jonathanzhuxh.github.io/project_crra/deep-dive.html</loc></url>
-  <url><loc>https://jonathanzhuxh.github.io/project_odel/</loc></url>
-  <url><loc>https://jonathanzhuxh.github.io/project_odel/deep-dive.html</loc></url>
-  <url><loc>https://jonathanzhuxh.github.io/project_life_os/</loc></url>
-  <url><loc>https://jonathanzhuxh.github.io/project_life_os/deep-dive.html</loc></url>
+  <url><loc>https://jonathanzhuxh.github.io/project_showcase/crra/</loc></url>
+  <url><loc>https://jonathanzhuxh.github.io/project_showcase/crra/deep-dive.html</loc></url>
+  <url><loc>https://jonathanzhuxh.github.io/project_showcase/odel/</loc></url>
+  <url><loc>https://jonathanzhuxh.github.io/project_showcase/odel/deep-dive.html</loc></url>
+  <url><loc>https://jonathanzhuxh.github.io/project_showcase/life-os/</loc></url>
+  <url><loc>https://jonathanzhuxh.github.io/project_showcase/life-os/deep-dive.html</loc></url>
 </urlset>
